@@ -11,7 +11,7 @@ pub const NAME_CHARS: usize = 40;
 pub struct Group {
     pub id: i64,
     pub name: String,
-    /// 타일 그림 — PNG data URL(`run_opts::clean_icon`), 없으면 머리글자.
+    /// 타일 그림 — PNG data URL 또는 내장 그림 `set:{열쇠}`(`run_opts::clean_icon`), 없으면 머리글자.
     pub icon: Option<String>,
     /// 이 PC 의 타일 색 — [`crate::agents::ICON_COLORS`] 중 하나(처음 무작위).
     pub color: String,

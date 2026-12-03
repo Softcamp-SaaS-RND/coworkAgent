@@ -1102,6 +1102,22 @@ details { margin: var(--sp-2) 0; }
 /* 내 에이전트 상세 — 로봇 타일(고른 색) · 아이콘 색 단추 · 체크박스 옆 한 줄 설명 */
 .agent-pa .ico { width: 20px; height: 20px; }
 .agent-pa.small .ico { width: 16px; height: 16px; }
+/* 에이전트 아이콘(AI 캐릭터 그림) — 고른 색 바탕 위에 잘리지 않게 · 말풍선 아바타 · 아이콘 고르기 격자 */
+.pa img.agent-img { object-fit: contain; padding: var(--sp-1); }
+.avatar.agent-av { overflow: hidden; }
+.avatar.agent-av.agent-tile { background: var(--agent-tile); }
+.avatar.agent-av.peer-1 { background: var(--peer-1); }
+.avatar.agent-av.peer-2 { background: var(--peer-2); }
+.avatar.agent-av.peer-3 { background: var(--peer-3); }
+.avatar.agent-av.peer-4 { background: var(--peer-4); }
+.avatar.agent-av.peer-5 { background: var(--peer-5); }
+.avatar.agent-av img.agent-img { width: 100%; height: 100%; object-fit: contain; }
+.icon-pick { display: flex; flex-wrap: wrap; gap: var(--sp-1); }
+.icon-opt { width: 36px; height: 36px; padding: var(--sp-1); border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); display: inline-flex; align-items: center; justify-content: center; }
+.icon-opt[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--text); }
+.icon-opt img.agent-img { width: 100%; height: 100%; object-fit: contain; }
+.icon-opt:has(.icon-random) { width: auto; }
+.icon-random { font-size: var(--fs-xs); color: var(--muted); }
 .check-line { display: flex; align-items: center; gap: var(--sp-2); min-width: 0; }
 /* 실행 도구 — 1단계 타일 · 칩 · 2단계 좌우 옵션 블록(안 고른 쪽 = 점선 · 비활성). */
 .engine-q { margin: 0; font-size: var(--fs-lg); }
@@ -1126,6 +1142,17 @@ details { margin: var(--sp-2) 0; }
 .swatch { width: 24px; height: 24px; padding: 0; border-radius: 50%; border: 2px solid var(--surface); box-shadow: 0 0 0 1px var(--border); }
 .swatch[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--text); }
 .swatch.rail-2 { background: var(--rail-2); } /* '나' 타일 흑연(기본) */
+/* 흰색 = 투명 바탕 — 색 면 없이 선 · 머리글자 · 로봇은 본문 색, 캐릭터 · 그림은 그대로. 고르기 단추는 흰 면 + 선. */
+.swatch.white { background: var(--surface); box-shadow: 0 0 0 1px var(--border-strong); }
+.tile-shape.tinted.white, .agent-pa.white, .avatar.agent-av.white { background: transparent; color: var(--text); }
+.msg.own-white { --own-bg: var(--subtle); }
+/* 흰색 얼굴을 감싸는 칸(레일 단추 · 편집 미리보기 · 말풍선 · 프로필 · 줄 타일)도 색 면 없이, 어두운 레일 위 선은 레일 글자색 */
+:is(.rail-btn, .tile-preview, .avatar, .avatar-face, .row-tile, .pm-av, .pa):has(> .tile-shape.tinted.white) { background: transparent; }
+#rail .tile-shape.tinted.white { color: var(--on-dark); }
+/* 타일 내장 그림(장비 — SVG) — 고른 색 바탕 위 가운데, 고르기 격자 단추 안은 꽉 차게 */
+.tile-shape .tile-img { width: 100%; height: 100%; object-fit: contain; } /* 얼굴 클로즈업 그림 — 작은 레일에서 칸을 꽉 채워 식별 */
+#rail .tile-shape .tile-img { filter: drop-shadow(0 0 1px var(--on-dark)); } /* 어두운 레일 위 — 검은 머리 얼굴도 윤곽이 보이게 1px 밝은 테두리 */
+.icon-opt img.tile-img { width: 100%; height: 100%; object-fit: contain; }
 /* 타일 색(나 · 상대 · 그룹이 고른 색 — 에이전트 아이콘 색과 같은 여섯, `tileTint`) — 레일 · 줄 타일 · 말풍선 · 주고받은 메시지 · 프로필 얼굴(`railFace`), 흰 글자 */
 .tile-shape.tinted { color: var(--on-dark); }
 .tile-shape.tinted.agent-tile { background: var(--agent-tile); }

@@ -1,0 +1,6 @@
+coworkAgent 내장 아이콘 — AI 생성 이미지
+
+- 에이전트(AI 캐릭터) 16종(ai_01 ~ ai_16)은 2026-12-03 Antigravity CLI 의 image-generator(백엔드 모델 gemini-3.1-flash-image)로 생성한 512px 그림을
+  128px PNG 로 줄인 것이다(배경 투명 처리 · 가장자리 보정 — Pillow).
+- 생성 도구 보고: Google 생성형 AI 이용약관상 생성 출력물에 대해 Google 이 소유권을 주장하지 않으며 상업적 이용이 가능하다.
+  계정 · 플랜의 서비스 약관 및 금지 사용 정책을 따른다. 순수 AI 생성물의 저작권 보호 여부는 나라마다 다르다.

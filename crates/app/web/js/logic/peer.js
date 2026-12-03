@@ -3,7 +3,18 @@ import { AGENT_COLORS } from "./agent.js";
 import { shortName } from "./format.js";
 import { sortByPos } from "./order.js";
 
-/// 타일 색 class — 여섯 색(`AGENT_COLORS` — 에이전트 아이콘 색과 같음)이면 `tinted {색}`, 아니면 빈 글자(흑연 · 무채).
+/// 타일 내장 그림 열쇠(an_core `run_opts::TILE_ICONS` 와 같은 차례) — 저장 값 `set:{열쇠}`, 그림은 실행 파일의 사람 캐릭터 `/tile-icons/{열쇠}.png`.
+export const TILE_ICON_PREFIX = "set:";
+export const TILE_ICONS = [
+  "user_01", "user_02", "user_03", "user_04", "user_05", "user_06", "user_07", "user_08", "user_09", "user_10", "user_11", "user_12", "user_13", "user_14", "user_15", "user_16",
+];
+/// 타일 아이콘 값 → 내장 그림 주소(`set:` + 목록 안), 아니면 `null`(PNG 그림 · 빈 값 · 모르는 열쇠).
+export function tileIconUrl(icon) {
+  const key = typeof icon === "string" && icon.startsWith(TILE_ICON_PREFIX) ? icon.slice(TILE_ICON_PREFIX.length) : null;
+  return key && TILE_ICONS.includes(key) ? `/tile-icons/${key}.png` : null;
+}
+
+/// 타일 색 class — 일곱 색(`AGENT_COLORS` — 에이전트 아이콘 색과 같음, `white` = 투명 바탕)이면 `tinted {색}`, 아니면 빈 글자(흑연 · 무채).
 /// 레일 · 줄 타일 · 말풍선 · 주고받은 메시지 · 프로필 얼굴이 같은 규칙(`app.css` `.tinted`).
 export function tileTint(color) {
   return AGENT_COLORS.includes(color) ? `tinted ${color}` : "";

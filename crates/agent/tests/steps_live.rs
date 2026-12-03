@@ -32,6 +32,7 @@ fn live_run_reports_steps_before_result() {
             parent_read: false,
             shell: false,
             color: "agent-tile".into(),
+            icon: String::new(),
             engine: "claude".into(),
             skip_git: true,
         },

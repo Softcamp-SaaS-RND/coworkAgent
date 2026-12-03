@@ -39,7 +39,7 @@ fn db_schema_version_kept_on_reopen() {
     let root = temp_root("dbver");
     let paths = Paths::under(&root);
     paths.ensure().unwrap();
-    assert_eq!(db::SCHEMA_VERSION, 30);
+    assert_eq!(db::SCHEMA_VERSION, 32);
     {
         // 00 이 남긴 스키마 1 파일 — 열면 2 로 오른다.
         let conn = rusqlite::Connection::open(paths.db_file()).unwrap();
@@ -641,7 +641,7 @@ fn schema26_agent_color() {
     let now = agents::by_id(&conn, 5).unwrap().unwrap();
     assert_eq!((now.color.as_str(), now.uid.as_str()), ("peer-3", old.uid.as_str()), "색만 바꾸면 세대 그대로");
     assert_eq!(chat::by_id(&conn, 1).unwrap().unwrap().session.as_deref(), Some("s1"), "세션 그대로");
-    assert_eq!(agents::ICON_COLORS, ["agent-tile", "peer-1", "peer-2", "peer-3", "peer-4", "peer-5"]);
+    assert_eq!(agents::ICON_COLORS, ["agent-tile", "peer-1", "peer-2", "peer-3", "peer-4", "peer-5", "white"]);
 }
 
 /// 27(#1z-9): 실행 도구 · Codex Git 확인 건너뜀 — 있던 에이전트는 Claude Code · 켬, 건너뜀만 바꾸면 세대 · 세션 그대로.
@@ -900,4 +900,191 @@ fn parent_read_dir_guards() {
     let sibling = data.parent().unwrap().join("other-app");
     assert_eq!(parent_read_dir(&sibling), None, "위가 데이터 루트를 품음");
     std::fs::remove_dir_all(&root).unwrap();
+}
+
+/// 31: 에이전트 아이콘 — 있던 에이전트는 세트 안 아이콘을 하나씩, 세트 크기까지는 겹치지 않게. 새 에이전트도 세트 안.
+#[test]
+fn schema31_agent_icon() {
+    use an_core::agents;
+    let root = temp_root("schema31");
+    let paths = Paths::under(&root);
+    paths.ensure().unwrap();
+    {
+        let conn = db::open(&paths.db_file()).unwrap();
+        conn.execute_batch("ALTER TABLE agents DROP COLUMN icon; PRAGMA user_version = 30;").unwrap();
+        for i in 1..=12 {
+            conn.execute(
+                "INSERT INTO agents (id, name, folder, tools, prompt, created_at) VALUES (?1, ?2, '/o', 'Read', '', 0)",
+                rusqlite::params![i, format!("a{i}")],
+            )
+            .unwrap();
+        }
+    }
+    let conn = db::open(&paths.db_file()).unwrap();
+    assert_eq!(db::user_version(&conn).unwrap(), db::SCHEMA_VERSION);
+    let all = agents::list(&conn).unwrap();
+    assert_eq!(all.len(), 12);
+    let icons: std::collections::BTreeSet<&str> = all.iter().map(|a| a.icon.as_str()).collect();
+    assert!(all.iter().all(|a| agents::ICONS.contains(&a.icon.as_str())), "세트 안: {icons:?}");
+    assert_eq!(icons.len(), 12, "세트 크기 이하에서는 겹치지 않는다");
+    // 새 에이전트 — 세트를 다 쓸 때까지 겹치지 않고, 다 쓰면 한 바퀴 더(세트 안).
+    for i in 13..=16 {
+        agents::add(&conn, &format!("a{i}"), "/n", "").unwrap();
+    }
+    let all = agents::list(&conn).unwrap();
+    let icons: std::collections::BTreeSet<&str> = all.iter().map(|a| a.icon.as_str()).collect();
+    assert_eq!(icons.len(), 16, "16개 모두 한 번씩");
+    let extra = agents::add(&conn, "a17", "/n", "").unwrap();
+    assert!(agents::ICONS.contains(&extra.icon.as_str()));
+}
+
+/// 아이콘만 바꾸면 세대(`uid`) · 세션 그대로 — 실행에 닿지 않는다.
+#[test]
+fn agent_icon_keeps_uid() {
+    use an_core::{agents, chat};
+    let root = temp_root("agent_icon_uid");
+    let paths = Paths::under(&root);
+    paths.ensure().unwrap();
+    let conn = db::open(&paths.db_file()).unwrap();
+    let a = agents::add(&conn, "lint", "/l", "").unwrap();
+    conn.execute_batch(
+        "INSERT INTO peers (id, spki, name, host, addr, round, created_at) VALUES (1, x'01', 'p', 'h', '1.2.3.4:1', 'r', 0);
+         INSERT INTO conversations (id, uuid, peer_id, agent, dir, session, created_at) VALUES (1, 'c1', 1, 'lint', 'in', 's1', 0);",
+    )
+    .unwrap();
+    let other = agents::ICONS.iter().find(|k| **k != a.icon).unwrap();
+    agents::set_icon(&conn, a.id, other).unwrap();
+    let now = agents::by_id(&conn, a.id).unwrap().unwrap();
+    assert_eq!((now.icon.as_str(), now.uid.as_str()), (*other, a.uid.as_str()), "아이콘만 바꾸면 세대 그대로");
+    assert_eq!(chat::by_id(&conn, 1).unwrap().unwrap().session.as_deref(), Some("s1"), "세션 그대로");
+}
+
+/// 상대가 보낸 아이콘 — 세트 안 열쇠는 그대로.
+#[test]
+fn agents_icons_valid_kept() {
+    let names = vec!["a".to_string(), "b".to_string()];
+    let icons = vec!["ai_01".to_string(), "".to_string()];
+    assert_eq!(an_core::agents::clean_remote_icons(&names, &icons), icons);
+}
+
+/// 상대가 보낸 아이콘 — 세트 밖 열쇠(경로 · 클래스 조각 포함)는 그 칸만 빈 문자열.
+#[test]
+fn agents_icons_unknown_key_blank() {
+    let names = vec!["a".to_string(), "b".to_string(), "c".to_string()];
+    let icons = vec!["../x".to_string(), "ai_02".to_string(), "ai_01\" onerror=x".to_string()];
+    assert_eq!(an_core::agents::clean_remote_icons(&names, &icons), ["", "ai_02", ""]);
+}
+
+/// 상대가 보낸 아이콘 — 이름과 길이가 다르면(이전 버전 = 빈 배열 포함) 전부 빈 문자열.
+#[test]
+fn agents_icons_length_mismatch_blank() {
+    let names = vec!["a".to_string(), "b".to_string()];
+    assert_eq!(an_core::agents::clean_remote_icons(&names, &[]), ["", ""]);
+    assert_eq!(an_core::agents::clean_remote_icons(&names, &["owl".to_string()]), ["", ""]);
+}
+
+/// 흰색(투명 바탕) — 색 목록 끝 · 타일 색 검사가 받음 · 상대 · 그룹 처음 무작위 색에는 없음(여섯 중).
+#[test]
+fn icon_color_white() {
+    use an_core::{agents::ICON_COLORS, groups, peers, run_opts};
+    assert_eq!(ICON_COLORS.len(), 7);
+    assert_eq!(ICON_COLORS[6], "white");
+    assert_eq!(ICON_COLORS[0], "agent-tile", "기본은 그대로");
+    assert_eq!(run_opts::clean_tile_color("white"), Ok("white".to_string()));
+    assert!(run_opts::clean_tile_color("White").is_err() && run_opts::clean_tile_color("transparent").is_err());
+    let root = temp_root("icon_white");
+    let paths = Paths::under(&root);
+    paths.ensure().unwrap();
+    let conn = db::open(&paths.db_file()).unwrap();
+    for i in 0..60u8 {
+        let p = peers::upsert(&conn, &[20, i], "n", "h", "1.2.3.4:9", "r").unwrap();
+        assert!(ICON_COLORS[..6].contains(&p.color.as_str()), "처음 색은 흰색 아님: {}", p.color);
+        let g = groups::add(&conn, &format!("w{i}")).unwrap();
+        assert!(ICON_COLORS[..6].contains(&g.color.as_str()), "처음 색은 흰색 아님: {}", g.color);
+    }
+    assert!(peers::set_color(&conn, 1, "white").unwrap());
+    assert_eq!(peers::by_id(&conn, 1).unwrap().unwrap().color, "white", "고르면 저장");
+}
+
+/// 상대가 보낸 옛 동물 열쇠(이전 버전) — 세트 밖이라 빈 문자열(로봇).
+#[test]
+fn agents_icons_old_animal_blank() {
+    let names = vec!["a".to_string(), "b".to_string()];
+    let icons = vec!["owl".to_string(), "ai_05".to_string()];
+    assert_eq!(an_core::agents::clean_remote_icons(&names, &icons), ["", "ai_05"]);
+}
+
+/// 에이전트 세트 = AI 캐릭터 `ai_01` ~ `ai_16` — 새 등록은 그 안에서 16개까지 겹치지 않는다.
+#[test]
+fn agent_icon_set_ai() {
+    use an_core::agents;
+    let want: Vec<String> = (1..=16).map(|i| format!("ai_{i:02}")).collect();
+    assert_eq!(agents::ICONS.to_vec(), want);
+    let root = temp_root("icon_ai");
+    let paths = Paths::under(&root);
+    paths.ensure().unwrap();
+    let conn = db::open(&paths.db_file()).unwrap();
+    let mut seen = std::collections::BTreeSet::new();
+    for i in 0..16 {
+        let a = agents::add(&conn, &format!("n{i}"), "/n", "").unwrap();
+        assert!(agents::ICONS.contains(&a.icon.as_str()), "{}", a.icon);
+        seen.insert(a.icon);
+    }
+    assert_eq!(seen.len(), 16);
+}
+
+/// 32: 세트 교체 — 세트 밖 에이전트 아이콘(옛 동물 · 빈 값) → AI 캐릭터(16 까지 겹침 없음 · 세대 그대로), 세트 밖 타일 내장 그림(옛 장비 `set:`) → 사람 캐릭터(겹침 없음),
+/// 올린 그림 · 그림 없음 · 이미 새 세트인 값은 그대로, 업그레이드 전 사본이 남는다.
+#[test]
+fn schema32_icon_reassign() {
+    use an_core::{agents, groups, peers, run_opts, settings};
+    let root = temp_root("schema32");
+    let paths = Paths::under(&root);
+    paths.ensure().unwrap();
+    let png = format!("{}AAAA", run_opts::ICON_PREFIX);
+    let uids: Vec<String>;
+    {
+        let conn = db::open(&paths.db_file()).unwrap();
+        for i in 1..=20i64 {
+            let icon = if i == 20 { "".to_string() } else { ["bear", "owl", "whale", "zebra"][(i % 4) as usize].to_string() };
+            conn.execute(
+                "INSERT INTO agents (id, name, folder, tools, prompt, created_at, uid, icon) VALUES (?1, ?2, '/o', 'Read', '', 0, ?3, ?4)",
+                rusqlite::params![i, format!("a{i}"), format!("u{i}"), icon],
+            )
+            .unwrap();
+        }
+        for (id, icon) in [(1i64, Some("set:laptop")), (2, Some("set:gear")), (3, Some("set:robot")), (4, Some(png.as_str())), (5, None), (6, Some("set:user_07"))] {
+            conn.execute(
+                "INSERT INTO peers (id, spki, name, host, addr, round, created_at, icon) VALUES (?1, ?2, 'p', 'h', '1.2.3.4:1', 'r', 0, ?3)",
+                rusqlite::params![id, vec![id as u8], icon],
+            )
+            .unwrap();
+        }
+        for (id, icon) in [(1i64, "set:toolbox"), (2, "set:wrench")] {
+            conn.execute("INSERT INTO groups (id, name, pos, icon) VALUES (?1, ?2, ?1, ?3)", rusqlite::params![id, format!("g{id}"), icon]).unwrap();
+        }
+        settings::set(&conn, run_opts::ME_ICON_KEY, "set:gear").unwrap();
+        uids = (1..=20).map(|i| format!("u{i}")).collect();
+        conn.execute_batch("PRAGMA user_version = 31;").unwrap();
+    }
+    let conn = db::open(&paths.db_file()).unwrap();
+    assert_eq!(db::user_version(&conn).unwrap(), 32);
+    assert!(db::backup_path(&paths.db_file(), 31).exists(), "업그레이드 전 사본");
+    let all = agents::list(&conn).unwrap();
+    assert!(all.iter().all(|a| agents::ICONS.contains(&a.icon.as_str())), "모두 AI 캐릭터");
+    let first16: std::collections::BTreeSet<&str> = all[..16].iter().map(|a| a.icon.as_str()).collect();
+    assert_eq!(first16.len(), 16, "16 까지 겹침 없음");
+    assert_eq!(all.iter().map(|a| a.uid.clone()).collect::<Vec<_>>(), uids, "세대 그대로");
+    let me = settings::get(&conn, run_opts::ME_ICON_KEY).unwrap().unwrap();
+    let p = |id| peers::by_id(&conn, id).unwrap().unwrap().icon;
+    let g = |id| groups::by_id(&conn, id).unwrap().unwrap().icon;
+    let moved = vec![me.clone(), p(1).unwrap(), p(2).unwrap(), p(3).unwrap(), g(1).unwrap(), g(2).unwrap()];
+    for v in &moved {
+        assert!(v.strip_prefix("set:").is_some_and(|k| run_opts::TILE_ICONS.contains(&k)), "사람 캐릭터: {v}");
+    }
+    let distinct: std::collections::BTreeSet<&str> = moved.iter().map(|s| s.as_str()).chain(["set:user_07"]).collect();
+    assert_eq!(distinct.len(), 7, "이미 쓰인 user_07 포함 겹침 없음");
+    assert_eq!(p(4).as_deref(), Some(png.as_str()), "올린 그림 그대로");
+    assert_eq!(p(5), None, "그림 없음 그대로");
+    assert_eq!(p(6).as_deref(), Some("set:user_07"), "새 세트 값 그대로");
 }

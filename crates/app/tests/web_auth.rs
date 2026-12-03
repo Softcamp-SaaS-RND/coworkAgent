@@ -96,6 +96,41 @@ async fn fonts_public_and_cached() {
     assert_eq!(code, 401, "목록 밖 글꼴 이름은 토큰이 있어야 닿는다");
 }
 
+/// 에이전트 아이콘 — 표 이름은 토큰 없이 · PNG · 1년 캐시, 표 밖 이름은 공개가 아니다.
+#[tokio::test]
+async fn agent_icons_public_and_cached() {
+    let r = start().await;
+    for k in an_core::agents::ICONS {
+        let path = format!("/agent-icons/{k}.png");
+        let (code, raw) = send(r.port, "GET", &path, &[host(r.port)]).await;
+        let head = raw.to_ascii_lowercase();
+        assert_eq!(code, 200, "{path}");
+        assert!(head.contains("content-type: image/png"), "{path}");
+        assert!(head.contains("cache-control: public, max-age=31536000, immutable"), "{path}");
+    }
+    let (code, _) = send(r.port, "GET", "/agent-icons/bear.png", &[host(r.port)]).await;
+    assert_eq!(code, 401, "표 밖 이름은 토큰이 있어야 닿는다");
+}
+
+/// 타일 내장 그림 — 표 이름은 토큰 없이 · PNG · 1년 캐시 · 보안 헤더(CSP · nosniff), 표 밖 이름(옛 장비 그림 포함)은 공개가 아니다.
+#[tokio::test]
+async fn tile_icons_public_and_cached() {
+    let r = start().await;
+    for k in an_core::run_opts::TILE_ICONS {
+        let path = format!("/tile-icons/{k}.png");
+        let (code, raw) = send(r.port, "GET", &path, &[host(r.port)]).await;
+        let head = raw.to_ascii_lowercase();
+        assert_eq!(code, 200, "{path}");
+        assert!(head.contains("content-type: image/png"), "{path}");
+        assert!(head.contains("cache-control: public, max-age=31536000, immutable"), "{path}");
+        assert!(head.contains("content-security-policy:") && head.contains("x-content-type-options: nosniff"), "{path}");
+    }
+    for bad in ["/tile-icons/laptop.svg", "/tile-icons/user_17.png", "/agent-icons/owl.png"] {
+        let (code, _) = send(r.port, "GET", bad, &[host(r.port)]).await;
+        assert_eq!(code, 401, "{bad} — 표 밖 이름은 토큰이 있어야 닿는다");
+    }
+}
+
 #[tokio::test]
 async fn api_needs_bearer() {
     let r = start().await;

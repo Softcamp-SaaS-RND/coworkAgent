@@ -192,6 +192,24 @@ async fn folder_change_during_run_drops_stale_session() {
     );
 }
 
+/// 받는 쪽 에이전트의 아이콘 열쇠가 보낸 쪽 목록 조회로 그대로 온다(이름과 같은 차례).
+#[tokio::test(flavor = "multi_thread")]
+async fn remote_agent_icons() {
+    let (a, b) = (
+        common::side("ic-a", Duration::ZERO).await,
+        common::side("ic-b", Duration::ZERO).await,
+    );
+    let (b_id, _) = common::pair(&a, &b).await;
+    let bdb = common::db(&b);
+    let review = agents::add(&bdb, "review", ".", "").unwrap();
+    let lint = agents::add(&bdb, "lint", ".", "").unwrap();
+    agents::set_icon(&bdb, review.id, "ai_01").unwrap();
+    agents::set_icon(&bdb, lint.id, "ai_02").unwrap();
+    let (names, icons) = a.chat.remote_agents(b_id).await.unwrap();
+    assert_eq!(names, ["review", "lint"]);
+    assert_eq!(icons, ["ai_01", "ai_02"]);
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn unpaired_or_unknown_agent_refused() {
     let (a, b) = (
@@ -202,7 +220,7 @@ async fn unpaired_or_unknown_agent_refused() {
     agents::add(&common::db(&b), "review", ".", "").unwrap();
     // 페어링된 상대: 목록 조회는 된다, 없는 에이전트는 거부.
     assert_eq!(
-        a.chat.remote_agents(b_id).await.unwrap(),
+        a.chat.remote_agents(b_id).await.unwrap().0,
         vec!["review".to_string()]
     );
     let err = a.chat.send(b_id, "nope", None, "x").await.unwrap_err();

@@ -2406,3 +2406,45 @@ async fn req_state_back_to_wait() {
         tokio::time::sleep(Duration::from_millis(30)).await;
     }
 }
+
+/// 흰색(투명 바탕) — 상대 타일 · '나' 색으로 고르면 저장 · 다시 읽어도 남음.
+#[tokio::test(flavor = "multi_thread")]
+async fn white_color_peer_me() {
+    let (a, b) = (side("wc-a").await, side("wc-b").await);
+    let (pb, _) = pair(&a, &b).await;
+    let (code, r) = a.call("PATCH", &format!("/api/peers/{pb}"), json!({ "color": "white" })).await;
+    assert_eq!((code, &r["color"]), (200, &json!("white")), "{r}");
+    let (_, list) = a.call("GET", "/api/peers", Value::Null).await;
+    assert_eq!(list[0]["color"], json!("white"));
+    let (code, s) = a.call("PUT", "/api/settings", json!({ "me_color": "white" })).await;
+    assert_eq!((code, &s["me_color"]), (200, &json!("white")), "{s}");
+    let (_, s) = a.call("GET", "/api/settings", Value::Null).await;
+    assert_eq!(s["me_color"], json!("white"));
+}
+
+/// 타일 내장 그림 — 상대 · '나' 아이콘을 `set:{열쇠}` 로 바꾸면 저장 · 다시 읽어도 남고, 밖 열쇠는 400 · 그대로, PNG 로 바꾸기 · 지우기도 그대로.
+#[tokio::test(flavor = "multi_thread")]
+async fn tile_icon_set_peer_me() {
+    let (a, b) = (side("ts-a").await, side("ts-b").await);
+    let (pb, _) = pair(&a, &b).await;
+    let path = format!("/api/peers/{pb}");
+    let (code, r) = a.call("PATCH", &path, json!({ "icon": "set:user_01" })).await;
+    assert_eq!((code, &r["icon"]), (200, &json!("set:user_01")), "{r}");
+    for bad in ["set:dragon", "set:laptop", "set:../user_01"] {
+        let (code, r) = a.call("PATCH", &path, json!({ "icon": bad })).await;
+        assert_eq!(code, 400, "{bad} → {r}");
+    }
+    let (_, list) = a.call("GET", "/api/peers", Value::Null).await;
+    assert_eq!(list[0]["icon"], json!("set:user_01"), "틀린 값은 쓰지 않았다");
+    let png = format!("{}AAAA", an_core::run_opts::ICON_PREFIX);
+    let (code, r) = a.call("PATCH", &path, json!({ "icon": png })).await;
+    assert_eq!((code, &r["icon"]), (200, &json!(png)), "올린 그림으로 — 마지막에 고른 것");
+    let (_, list) = b.call("GET", "/api/peers", Value::Null).await;
+    assert_eq!(list[0]["icon"], Value::Null, "상대 PC 에는 가지 않는다");
+    let (code, s) = a.call("PUT", "/api/settings", json!({ "me_icon": "set:user_03" })).await;
+    assert_eq!((code, &s["me_icon"]), (200, &json!("set:user_03")), "{s}");
+    let (code, _) = a.call("PUT", "/api/settings", json!({ "me_icon": "set:nope" })).await;
+    assert_eq!(code, 400);
+    let (_, s) = a.call("GET", "/api/settings", Value::Null).await;
+    assert_eq!(s["me_icon"], json!("set:user_03"));
+}

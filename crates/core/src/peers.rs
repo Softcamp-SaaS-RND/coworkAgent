@@ -17,7 +17,7 @@ pub struct Peer {
     /// 이 상대 요청 실행의 model · effort 덮어쓰기(없으면 전역 기본값).
     pub model: Option<String>,
     pub effort: Option<String>,
-    /// 이 PC 에서 부르는 표시 이름(별칭) · 타일 아이콘(PNG data URL) — 없으면 `None`.
+    /// 이 PC 에서 부르는 표시 이름(별칭) · 타일 아이콘(PNG data URL 또는 내장 그림 `set:{열쇠}`) — 없으면 `None`.
     pub alias: Option<String>,
     pub icon: Option<String>,
     /// 이 PC 의 타일 색 — [`crate::agents::ICON_COLORS`] 중 하나(처음 무작위).

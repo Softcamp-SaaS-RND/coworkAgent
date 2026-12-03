@@ -16,6 +16,7 @@ fn claude_args_carry_model_effort() {
         parent_read: false,
         shell: false,
         color: "agent-tile".into(),
+        icon: String::new(),
         engine: "claude".into(),
         skip_git: true,
     };

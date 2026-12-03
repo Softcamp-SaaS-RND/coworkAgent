@@ -2,8 +2,8 @@
 import { api } from "../core/api.js";
 import { $, act, button, el, field, lead, needsRender } from "../core/dom.js";
 import { state } from "../core/state.js";
-import { agentTile } from "../core/widgets.js";
-import { AGENT_COLORS, CODEX_READ_NOTE, PARENT_HINT, PARENT_NOTE, SHELL_HINT, SHELL_NOTE, SHELL_ON, SHELL_WARN, SKIP_GIT_HINT, TOOLS_NOTE, agentColor, agentDeleteAsk, agentEngineBlocks, agentPatch, agentSaveFailText, agentSavedText, engineLabel, shellConfirmNeeded } from "../logic/agent.js";
+import { agentFace, agentTile } from "../core/widgets.js";
+import { AGENT_COLORS, AGENT_ICONS, CODEX_READ_NOTE, PARENT_HINT, PARENT_NOTE, SHELL_HINT, SHELL_NOTE, SHELL_ON, SHELL_WARN, SKIP_GIT_HINT, TOOLS_NOTE, agentColor, agentDeleteAsk, agentEngineBlocks, agentPatch, agentSaveFailText, agentSavedText, engineLabel, shellConfirmNeeded } from "../logic/agent.js";
 import { draftOf, pruneDrafts } from "../logic/settings.js";
 import { route } from "../logic/shell.js";
 import { renderAgentsView } from "../agents.js";
@@ -46,7 +46,7 @@ export function renderAgentList(force = false) {
       mdRow(
         "agents",
         a.id,
-        agentTile(a.color, "small"),
+        agentTile(a.color, "small", a.icon),
         a.name,
         `${engineLabel(a.engine)} · ${a.folder}`,
         ...(a.parent_read ? [el("span", { class: "chip", text: "상위 탐색" })] : []),
@@ -78,10 +78,11 @@ export function agentDetail(a) {
   const prompt = el("textarea", { rows: "5" });
   prompt.value = d.prompt ?? a.prompt;
   const promptBox = el("div", { class: "field" }, prompt);
-  // 아이콘 색 — 고르면 단추 표시만, 저장 때 보낸다.
+  // 아이콘 · 아이콘 색 — 고르면 단추 표시만, 저장 때 보낸다.
   let color = agentColor(d.color ?? a.color);
+  let icon = d.icon ?? a.icon;
   const keep = () =>
-    agentDrafts.set(a.id, { owner: a.uid, folder: folder.value, prompt: prompt.value, parent_read: parent.checked, shell: shell.checked, color, skip_git: skip.checked });
+    agentDrafts.set(a.id, { owner: a.uid, folder: folder.value, prompt: prompt.value, parent_read: parent.checked, shell: shell.checked, color, icon, skip_git: skip.checked });
   folder.addEventListener("input", keep);
   prompt.addEventListener("input", keep);
   parent.addEventListener("change", keep);
@@ -109,8 +110,12 @@ export function agentDetail(a) {
       }),
     ),
   );
+  const icons = iconPicker(icon, (k) => {
+    icon = k;
+    keep();
+  });
   return [
-    mdHead("agents", agentTile(a.color), a.name, el("span", { class: "hint mono", text: a.folder })),
+    mdHead("agents", agentTile(a.color, "", a.icon), a.name, el("span", { class: "hint mono", text: a.folder })),
     el(
       "div",
       { class: "form-grid md-body" },
@@ -123,6 +128,8 @@ export function agentDetail(a) {
         el("span", { class: "chip engine-chip", "data-engine": a.engine ?? "claude", text: engineLabel(a.engine) }),
         el("span", { class: "hint", text: "등록 뒤 바꿀 수 없음 — 바꾸려면 새로 등록" }),
       ),
+      el("span", { class: "label" }, lead("grid"), "아이콘"),
+      icons,
       el("span", { class: "label" }, lead("palette"), "아이콘 색"),
       swatches,
       ...field("폴더(절대 경로)", folder, folder, "folder"),
@@ -156,7 +163,7 @@ export function agentDetail(a) {
         () => {
           // 셸을 켤 때 한 번 위험 확인 — 취소면 보내지 않는다.
           if (shellConfirmNeeded(a.shell, shell.checked) && !window.confirm(SHELL_WARN)) return;
-          const body = agentPatch(a, { folder: folder.value, prompt: prompt.value, parent_read: parent.checked, shell: shell.checked, color, skip_git: skip.checked });
+          const body = agentPatch(a, { folder: folder.value, prompt: prompt.value, parent_read: parent.checked, shell: shell.checked, color, icon, skip_git: skip.checked });
           act(
             "에이전트 저장",
             async () => {
@@ -212,6 +219,36 @@ $("agent_new_btn").addEventListener("click", () => {
 
 /// 등록 1단계에서 고른 실행 도구 — null = 1단계(도구 타일), 고르면 2단계(폼 — 도구 칩 · 안 쓰는 도구 옵션 블록 비활성).
 export let newEngine = null;
+/// 아이콘 고르기 — 캐릭터 단추 격자(`random` 이면 맨 앞 "무작위" = `null`), 고르면 눌림 표시를 옮기고 `onPick(열쇠 | null)`. `box` 를 주면 그 안을 채운다.
+function iconPicker(chosen, onPick, random = false, box = el("span", { class: "icon-pick", role: "group", "aria-label": "아이콘" })) {
+  const opt = (key, face, label) =>
+    el(
+      "button",
+      {
+        type: "button",
+        class: "icon-opt",
+        title: label,
+        "aria-label": label,
+        "aria-pressed": String(key === chosen),
+        onclick: (ev) => {
+          for (const b of box.children) b.setAttribute("aria-pressed", String(b === ev.currentTarget));
+          onPick(key);
+        },
+      },
+      face,
+    );
+  box.replaceChildren(...(random ? [opt(null, el("span", { class: "icon-random", text: "무작위" }), "아이콘 무작위")] : []), ...AGENT_ICONS.map((k) => opt(k, agentFace(k), `아이콘 ${k}`)));
+  return box;
+}
+
+/// 등록 폼의 아이콘 — 기본 무작위(보내지 않으면 서버가 가장 적게 쓰인 것 가운데 고른다).
+let newIcon = null;
+function resetNewIcon() {
+  newIcon = null;
+  iconPicker(null, (k) => (newIcon = k), true, $("agent_icons"));
+}
+resetNewIcon();
+
 export function showNewEngine(engine) {
   newEngine = engine;
   $("agent_engine_step").hidden = !!engine;
@@ -257,6 +294,7 @@ $("agent_form").addEventListener("submit", (ev) => {
     shell: !codex && $("agent_shell").checked,
     engine: newEngine,
     ...(codex ? { skip_git: $("agent_skip_git").checked } : {}),
+    ...(newIcon ? { icon: newIcon } : {}),
   };
   // 셸을 켠 채 등록하면 한 번 위험 확인 — 취소면 보내지 않는다.
   if (shellConfirmNeeded(false, body.shell) && !window.confirm(SHELL_WARN)) return;
@@ -265,6 +303,7 @@ $("agent_form").addEventListener("submit", (ev) => {
     async () => {
       const made = await api("POST", "/api/agents", body);
       $("agent_form").reset();
+      resetNewIcon();
       showNewEngine(null);
       pick.agents = made?.id ?? null; // 등록한 에이전트를 고른다(목록은 loadAgents 가 다시 그린다)
       state.focusAfter = null;

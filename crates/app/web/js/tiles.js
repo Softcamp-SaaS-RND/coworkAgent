@@ -5,6 +5,7 @@ import { closeFloat, focusAfterFloat, openFloat } from "./core/float.js";
 import { state } from "./core/state.js";
 import { railFace } from "./core/widgets.js";
 import { AGENT_COLORS } from "./logic/agent.js";
+import { TILE_ICONS, TILE_ICON_PREFIX, tileIconUrl } from "./logic/peer.js";
 import { groupNameError, stepTarget } from "./logic/rail.js";
 import { stepMove } from "./drag.js";
 import { refresh } from "./events.js";
@@ -12,7 +13,9 @@ import { loadGroups, loadPeers, pickGroup, pickTile } from "./rail.js";
 import { saveSettings } from "./settings/prefs.js";
 
 export const ICON_PX = 80; // 타일 40px × 2(고해상도 화면)
-/// 열린 타일 편집 — `kind` = `me` · `peer` · `group`, `id` = 상대 · 그룹 id, `icon` = `undefined`(그대로) · `""`(지움) · PNG data URL,
+/// 아이콘 고르기 차례 — 내장 그림 · 지우기 · 그림 올리기 시작마다 늘린다. 늦게 끝난 올리기는 시작 때 차례가 그대로일 때만 반영(마지막에 고른 것이 이긴다).
+let iconTurn = 0;
+/// 열린 타일 편집 — `kind` = `me` · `peer` · `group`, `id` = 상대 · 그룹 id, `icon` = `undefined`(그대로) · `""`(지움) · PNG data URL · 내장 그림 `set:{열쇠}`,
 /// `color` = `undefined`(그대로) · 고른 타일 색(`AGENT_COLORS`, '나' 는 `""` = 흑연도).
 export let tileEdit = null;
 
@@ -51,6 +54,7 @@ export function openTileEdit() {
   $("tile_icon_file").value = "";
   $("tile_msg").textContent = "";
   renderTilePreview();
+  renderTileIcons();
   renderTileColors();
   $("tile_form").hidden = false;
   $("tile_alias").focus();
@@ -73,6 +77,38 @@ export function renderTilePreview() {
 }
 
 /// 아이콘 색 단추 — 에이전트 상세와 같은 여섯 색(`AGENT_COLORS`), '나' 는 맨 앞 흑연(기본 — `""`) 하나 더. 고르면 미리보기만, 저장 때 보낸다.
+/// 내장 그림 고르기 — 22 단추(지금 값이면 눌림), 고르면 `set:{열쇠}` · 미리보기. 그림 올리기 · 지우기와 함께 마지막에 고른 것이 저장된다.
+export function renderTileIcons() {
+  const now = tileNow(tileEdit);
+  if (!now) return;
+  const picked = tileEdit.icon !== undefined ? tileEdit.icon : now.icon;
+  const box = $("tile_icon_set");
+  box.replaceChildren(
+    ...TILE_ICONS.map((k) =>
+      el(
+        "button",
+        {
+          type: "button",
+          class: "icon-opt",
+          title: k,
+          "aria-label": `아이콘 ${k}`,
+          "aria-pressed": String(picked === TILE_ICON_PREFIX + k),
+          onclick: () => {
+            if (!tileEdit) return;
+            iconTurn += 1;
+            tileEdit.icon = TILE_ICON_PREFIX + k;
+            $("tile_icon_file").value = "";
+            renderTilePreview();
+            renderTileIcons();
+            $("tile_msg").textContent = "저장하면 아이콘이 바뀝니다";
+          },
+        },
+        el("img", { class: "tile-img", src: tileIconUrl(TILE_ICON_PREFIX + k), alt: "", draggable: "false" }),
+      ),
+    ),
+  );
+}
+
 export function renderTileColors() {
   const now = tileNow(tileEdit);
   if (!now) return;
@@ -233,28 +269,44 @@ $("tile_cancel").addEventListener("click", closeTileEdit);
 $("tile_alias").addEventListener("input", () => tileEdit && renderTilePreview());
 $("tile_icon_clear").addEventListener("click", () => {
   if (!tileEdit) return;
+  iconTurn += 1;
   tileEdit.icon = "";
   $("tile_icon_file").value = "";
   renderTilePreview();
+  renderTileIcons();
 });
 $("tile_icon_file").addEventListener("change", async () => {
   const file = $("tile_icon_file").files[0];
   const edit = tileEdit;
   if (!file || !edit) return;
+  const turn = (iconTurn += 1);
+  // 만드는 중 저장 — 저장은 이 변환이 끝나길 기다려 결과(참 = 반영)를 본다(이전 아이콘을 조용히 저장하지 않게).
+  let finish;
+  edit.pending = { turn, done: new Promise((r) => (finish = r)) };
   try {
     const icon = await iconFromFile(file);
-    if (tileEdit !== edit) return; // 그 사이 닫았거나 다른 타일로 옮겼다
+    if (tileEdit !== edit || turn !== iconTurn) return finish(false); // 그 사이 닫았거나 다른 타일로 옮겼거나 다른 아이콘을 골랐다
     edit.icon = icon;
     renderTilePreview();
+    renderTileIcons();
     $("tile_msg").textContent = "저장하면 아이콘이 바뀝니다";
+    finish(true);
   } catch (e) {
+    finish(false);
+    if (tileEdit !== edit || turn !== iconTurn) return;
     $("tile_msg").textContent = "아이콘을 만들지 못했습니다: " + e.message;
   }
 });
-$("tile_form").addEventListener("submit", (ev) => {
+$("tile_form").addEventListener("submit", async (ev) => {
   ev.preventDefault();
   const edit = tileEdit;
   if (!edit) return;
+  // 마지막에 고른 것이 아직 만드는 중인 그림이면 끝난 뒤 그 값으로 — 못 만들었으면 저장하지 않는다(오류 글자는 올리기가 남긴다).
+  const p = edit.pending;
+  if (p && p.turn === iconTurn) {
+    $("tile_msg").textContent = "아이콘을 만드는 중 — 끝나면 저장합니다";
+    if (!(await p.done) || tileEdit !== edit || p.turn !== iconTurn) return;
+  }
   const { kind, id, icon } = edit;
   const alias = $("tile_alias").value;
   // 색은 바꿨을 때만 보낸다.

@@ -18,6 +18,7 @@ fn tools(shell: bool) -> Vec<String> {
         parent_read: false,
         shell,
         color: "agent-tile".into(),
+        icon: String::new(),
         engine: "claude".into(),
         skip_git: true,
     };

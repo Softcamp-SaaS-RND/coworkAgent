@@ -182,8 +182,8 @@ D26 · D35 · S4 — 시안 v4(Nocturne) 5영역. 화면은 전부 웹UI 와 tra
     마지막, 비우기) · (이 PC 가 자동 왕복을 멈췄으면 — #1z-15) 자동 왕복(swap — `RELAY_STOPPED`, 대화의 `relay_blocked` 를 덧붙여 넘김) · 실행 명령(terminal — 한 줄 말줄임 + **복사** = 전체 명령 · 아래 `INFO_CMD_HINT`), 보낸 대화 · 공유 사본 = 기간 · 컨텍스트.
 - **통합 검색 결과**(#1z-8 시안 S1): 상자 머리 `#search_opts` = 스위치 `#search_closed`("나간 대화 포함", `checkbox role="switch"` — 탭이 열린 동안만, 설정 아님) ·
   "지운 대화는 검색되지 않습니다", 결과는 `#search_results` 만 다시 그린다(스위치 초점 유지). 조회 `GET /api/search?q=…&closed={켬}`(서버 기본 = 닫힌 대화 뺌). 줄 = 칩(`searchMark` —
-  `js/logic/search.js` `searchGroups` 의 `mark`: 메시지 = 말풍선 · 대화 = 유형 아이콘(둘 다 무채), 사람 = 그 타일(레일 얼굴), 에이전트 = 로봇(내 것 = 고른 아이콘 색 ·
-  상대 것 = 무채 네모)) · 라벨 / 부제 · 닫힌 대화 태그(`tag` = `convClosed` — 공유 끝남은 응답에 없어 `state.convs` 의 같은 대화로).
+  `js/logic/search.js` `searchGroups` 의 `mark`: 메시지 = 말풍선 · 대화 = 유형 아이콘(둘 다 무채), 사람 = 그 타일(레일 얼굴), 에이전트 = 그 아이콘(내 것 = 고른 아이콘 색 바탕 ·
+  상대 것 = 받은 아이콘 · 기본 색, 모르면 무채 네모 로봇)) · 라벨 / 부제 · 닫힌 대화 태그(`tag` = `convClosed` — 공유 끝남은 응답에 없어 `state.convs` 의 같은 대화로).
 - **설정**(#1z-8 시안 B): 왼쪽 메뉴 8개 평평하게(`js/logic/settings.js` `settingsTree` — 연결 · 그룹설정 · 에이전트 · 실행 · 화면 · 시작 · 알림 · 디버깅, 하위 · 누름 없음), 고른 화면만 보인다
   (`openSettings` — 화면 = `<section id="{메뉴 id}" class="set-page">`, 고른 메뉴 링크 `aria-current="page"`). 해시 `#settings/{화면}` · 별칭 `js/logic/settings.js` `SETTINGS_ALIAS`
   (`invite_make` · `invite_accept` · `peers` → 연결, `agent_new` → 에이전트), 빈 · 모르는 = 연결(사용자 "초기 화면은 연결 매뉴 선택된 상태"). 화면 머리 `.set-head` = 제목 + '?' + 머리 단추.
@@ -201,9 +201,9 @@ D26 · D35 · S4 — 시안 v4(Nocturne) 5영역. 화면은 전부 웹UI 와 tra
     (사용자별 · 넣기 = 복사 — 다른 그룹 · 원래 자리 그대로) · 이름 바꾸기 · 삭제 · 닫기. 설정 화면의 대화 끌기는 없다(레일 · 사이드바 끌기 그대로).
   - 에이전트: 머리 `#agent_new_btn`(상세에 `#agent_new` 등록 폼 — #1z-9 시안 B 2단계: 1단계 `#agent_engine_step` 도구 타일 `#agent_engine_claude` · `#agent_engine_codex`(초점 첫 타일) →
     고르면 2단계 `#agent_form`(도구 칩 `#agent_engine_chip` · "도구 다시 고르기" · 이름 · 폴더 · 좌우 블록 `#agent_claude_opts` / `#agent_codex_opts` — 안 고른 쪽 `fieldset disabled` · 점선 ·
-    `js/logic/agent.js` `agentEngineBlocks` 문구 · Codex = 스위치 `agent_skip_git` 기본 켬 · 추가 지시), 등록 = `engine` 함께(도구 없으면 보내지 않음). 등록하면 그 에이전트를 고르고 그 줄에 초점).
+    `js/logic/agent.js` `agentEngineBlocks` 문구 · Codex = 스위치 `agent_skip_git` 기본 켬 · 아이콘 `#agent_icons`(맨 앞 "무작위" 기본 — 고르지 않으면 `icon` 을 보내지 않아 서버가 정함) · 추가 지시), 등록 = `engine` 함께(도구 없으면 보내지 않음). 등록하면 그 에이전트를 고르고 그 줄에 초점).
     목록 = 내 에이전트(로봇 타일 · 이름 · "{Claude Code|Codex} · 폴더" · "상위 탐색" · "셸" 칩, 검색 칸
-    없음 — #1l), 상세 = `agentDetail` 한 격자(#1z-7 — 이름(읽기 전용) · 실행 도구 칩(읽기 전용, #1z-9) · 아이콘 색 `swatches` · 폴더 · 좌우 블록(Claude Code — 상위 한단계 탐색 · 셸 · 도구 / Codex — Git 확인 건너뜀 · 읽기 범위,
+    없음 — #1l), 상세 = `agentDetail` 한 격자(#1z-7 — 이름(읽기 전용) · 실행 도구 칩(읽기 전용, #1z-9) · 아이콘 격자 `.icon-pick`(AI 캐릭터 16 단추 · `aria-pressed`) · 아이콘 색 `swatches` · 폴더 · 좌우 블록(Claude Code — 상위 한단계 탐색 · 셸 · 도구 / Codex — Git 확인 건너뜀 · 읽기 범위,
     안 쓰는 도구 블록 비활성) · 추가 지시) · 저장 · 삭제 ·
     닫기. 저장 = 성공 · 실패 모두 브라우저 기본 창(`window.alert` — `js/logic/agent.js` `agentSavedText` · `agentSaveFailText`, 실패면 상세 아래 글자도),
     삭제 = `window.confirm(agentDeleteAsk(이름))` 확인 뒤에만(취소 = 보내지 않음, #1z-17). 저장 전 값 = `agentDrafts`(id → 주인 `uid` · 폴더 · 추가 지시 · 스위치 · 색 — 다른 줄을 골랐다 와도 남고, 저장 성공 · 삭제면 지움. `gsDrafts` 와 함께 `js/logic/settings.js` `draftOf` 가 주인(에이전트 등록 세대 `uid` — 같은 이름 다시 등록 · 폴더 · 상위 · 셸 저장이면 바뀜, R2 · 상대 지문)이 다르면 버리고 `pruneDrafts` 가 목록에 없는 id 를 버린다 — 지운 뒤 같은 id 를 다시 쓴 새 프로필에 옛 초안이 붙지 않게, #1z-8 R1). 사용자 상세 "내 에이전트 편집" · '등록된 에이전트' ✎(`editAgent`
@@ -241,7 +241,8 @@ D37 · D35 — 그룹 = 이 PC 에만 있는 대화 묶음(상대 PC 로 가는 
   사이드바 대화 줄 = 손잡이 포인터 끌기(#1x — `convGrab`: 포인터 캡처 · 줄 사본(`board-ghost`) · `elementFromPoint` → 같은 절 줄 = `moveItem`, 그룹 타일 = `joinGroup`,
   요청 보드 `boardGrab` 꼴 · 줄 링크 `draggable="false"` — 브라우저 끌기 확장이 반응하지 않게). 세션 생성으로 만든 대화는 맨 위,
   새 글이 와도 자리 그대로. 통합 검색 · CLI 목록은 최근 활동순 그대로.
-- 타일 편집 폼(`#tile_form`) = 표시 이름(그룹 이름) · 아이콘 그림 · 아이콘 색(`#tile_colors` — `renderTileColors`, 에이전트 상세와 같은 `.swatch`, '나' 는 맨 앞 흑연 `.swatch.rail-2` 하나 더 —
+- 타일 편집 폼(`#tile_form`) = 표시 이름(그룹 이름) · 아이콘 그림 · 내장 아이콘(`#tile_icon_set` — `renderTileIcons`, `js/logic/peer.js` `TILE_ICONS` 22 단추 · 눌림 = 지금 값, 고르면 `set:{열쇠}` — 그림 올리기 · 지우기와 함께 마지막에 고른 것,
+  얼굴은 `railFace` 가 고른 색 바탕(흰색 = 투명) 위 `<img class="tile-img" src="/tile-icons/{열쇠}.svg">` — `tileIconUrl` 이 목록 안 열쇠만 주소로) · 아이콘 색(`#tile_colors` — `renderTileColors`, 에이전트 상세와 같은 `.swatch`, '나' 는 맨 앞 흑연 `.swatch.rail-2` 하나 더 —
   고르면 미리보기만, 저장 때 바뀐 경우만 `color` · `me_color` 를 보낸다).
 - 타일 메뉴(우클릭 · 메뉴 키 · ⋯) = 타일 편집 · 이미지 지우기 · 위로 · 아래로 옮기기 · 그룹 삭제(대화는 남김). 상대 타일의 '그룹' 체크는 없다(#1w).
 
@@ -341,6 +342,16 @@ S9 · D27 · D29.
   (78 경우 4.5:1 — #1z-13, 상태 색은 올림 바탕 · 칩 바탕 위도, 옛 1p `gates.py contrast`). 연결 끊김에도 프로필 얼굴 색은 그대로(상태는 점 색).
 - **글꼴 파일** — `crates/app/web/fonts/`(IBM 배포 woff2 그대로 · SIL OFL 1.1 · `LICENSE.txt`), `server.rs` `FONTS` 가 `include_bytes` 로 넣고 토큰 없이 1년 캐시로
   준다. 파일을 바꾸면 이름을 바꾼다.
+- **흰색 아이콘 색** — `AGENT_COLORS` 끝 `white`: `.tile-shape.tinted.white` · `.agent-pa.white` · `.avatar.agent-av.white` = 투명 바탕 · 선 본문 색(`--text`), `.swatch.white` = 흰 면 + 선, `.msg.own-white` = `--subtle`. 흰색 얼굴을 감싸는 칸(레일 단추 · 편집 미리보기 · 말풍선 · 프로필 · 줄 타일 `.pa`)도 `:has()` 로 투명, 어두운 레일 위 흰색 얼굴 선은 `--on-dark`. 타일 편집의 그림 올리기는 `iconTurn` 차례가 최신일 때만 반영(늦게 끝난 올리기가 나중에 고른 내장 그림 · 지우기를 덮지 않음 — 변환 중 저장은 그 변환을 기다려 결과로 저장, 못 만들면 저장하지 않음).
+- **타일 내장 그림 파일** — `crates/app/web/tile-icons/`(사람 캐릭터 `user_01` ~ `user_16` — 얼굴 클로즈업(Antigravity 가 코드로 그린 SVG → 128px, 칸을 꽉 채움 `.tile-shape .tile-img` 100%, 어두운 레일(`#rail`) 위에서는 `drop-shadow` 1px `--on-dark` 테두리) · 128px PNG · 출처 `NOTICE.txt`), `server.rs` `TILE_ICON_FILES` → `/tile-icons/` 토큰 없이 1년 캐시. 시험 `web_assets` 가 128×128 RGBA PNG · 고지 · 옛 세트 파일 없음을 단정.
+- **에이전트 아이콘 파일** — `crates/app/web/agent-icons/`(AI 캐릭터 `ai_01` ~ `ai_16` — AI 생성 128px PNG · 출처 `NOTICE.txt`), `server.rs` `AGENT_ICONS` 가 `include_bytes` 로 넣고 `/agent-icons/` 로
+  토큰 없이 1년 캐시. 열쇠 목록은 `an_core::agents::ICONS` = `js/logic/agent.js` `AGENT_ICONS`(시험 `web_assets` · `view.test.mjs` `agent_icon` 이 대조).
+- **에이전트 얼굴** — `js/core/widgets.js` `agentTile(color, cls, icon)` = 고른 색 바탕 + `agentFace(icon)`(세트 안 열쇠만 `<img class="agent-img">`, 밖 · 빈 값 = 로봇). 내 에이전트(설정 목록 · 상세 머리 ·
+  등록된 에이전트 · 사이드바 에이전트 줄 · 검색) = 내 `icon` · `color`, 상대 에이전트(등록된 에이전트 줄 · 검색) = `state.peerAgentIcons`(상대 id → 이름 → 열쇠 — `loadPeerAgents` 가
+  `/api/peers/{id}/agents` 의 `icons` 로 채우고 받지 못해도 지우지 않음, 앱을 다시 켜면 비어 로봇 — 상대 에이전트 글이 있는 대화(`wantsPeerIcons`)를 열 때 · 새로 고칠 때와 등록된 에이전트 화면을 열 때 `peerAgentsDue` 로 다시 묻는다: 받은 지 60초(`PEER_AGENTS_TTL_MS`) · 못 받은 지 10초(`PEER_AGENTS_RETRY_MS`), 묻는 중은 겹쳐 묻지 않음 — 통합 검색도 결과의 상대 에이전트 주인마다 같은 규칙으로 묻고, 오면 같은 검색이 그대로일 때 결과를 다시 그린다) · 기본 색(색은 보내지 않는다), 모르면 점.
+  말풍선 아바타(`.avatar.agent-av`) = `js/logic/agent.js` `msgAgentIcon(conv, m, 내 목록, 상대 목록)` — 이름 = `msgAgentName`(멘션 `m.agent`, 없으면 글 쪽(`m.mine`)과 방향으로 `conv.agent`
+  · 반대쪽 자동 왕복 `conv.relay_agent`), 공유 사본 · 모름 = 로봇, 내 에이전트 글은 고른 색 바탕. `messagesSig` 에 말풍선마다 아이콘 · (내 에이전트) 바탕 색이 들어 있어 둘 중 하나가 바뀌거나 상대 목록이 오면 다시 그린다.
+  대화 유형 아이콘(응답 = 로봇 — `convKindIcon`)은 그대로다.
 
 ## 문구 규칙
 

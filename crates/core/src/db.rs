@@ -2,7 +2,7 @@ use rusqlite::OptionalExtension;
 pub use rusqlite::{Connection, Error};
 use std::path::Path;
 
-pub const SCHEMA_VERSION: i64 = 30;
+pub const SCHEMA_VERSION: i64 = 32;
 
 /// DB 오류를 `io::Error` 로 — 상위 크레이트가 `map_err(db_err)` 로 쓴다(`Error` 는 rusqlite 것이라 `From` 을 구현할 수 없다).
 pub fn db_err(e: Error) -> std::io::Error {
@@ -707,6 +707,60 @@ pub fn open(path: &Path) -> rusqlite::Result<Connection> {
              PRAGMA user_version = 30;
              COMMIT;",
         )?;
+    }
+    // 31: 에이전트 아이콘 — 있던 에이전트는 id 순으로 가장 적게 쓰인 것 가운데 무작위(세트 크기까지 겹치지 않음)를 한 번 정해 저장한다.
+    if v < 31 {
+        let tx = conn.unchecked_transaction()?;
+        if !has_column(&tx, "agents", "icon")? {
+            tx.execute_batch("ALTER TABLE agents ADD COLUMN icon TEXT NOT NULL DEFAULT '';")?;
+        }
+        let ids: Vec<i64> = tx
+            .prepare("SELECT id FROM agents WHERE icon = '' ORDER BY id")?
+            .query_map([], |r| r.get(0))?
+            .collect::<rusqlite::Result<_>>()?;
+        for id in ids {
+            let icon = crate::agents::pick_icon(&tx)?;
+            tx.execute("UPDATE agents SET icon = ?2 WHERE id = ?1", rusqlite::params![id, icon])?;
+        }
+        tx.execute_batch("PRAGMA user_version = 31;")?;
+        tx.commit()?;
+    }
+    // 32: 내장 아이콘 세트 교체 — 세트 밖 에이전트 아이콘(옛 동물 · 빈 값)은 id 순으로 새 세트에서, 세트 밖 타일 내장 그림(`set:` — 옛 장비 그림)은
+    // 나 → 상대(id 순) → 그룹(id 순) 차례로 사람 캐릭터에서 다시 정한다(둘 다 가장 적게 쓰인 것 가운데 무작위). 올린 그림 · 그림 없음은 그대로.
+    if v < 32 {
+        let tx = conn.unchecked_transaction()?;
+        let ids: Vec<(i64, String)> = tx
+            .prepare("SELECT id, icon FROM agents ORDER BY id")?
+            .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?
+            .collect::<rusqlite::Result<_>>()?;
+        for (id, icon) in ids {
+            if !crate::agents::ICONS.contains(&icon.as_str()) {
+                let icon = crate::agents::pick_icon(&tx)?;
+                tx.execute("UPDATE agents SET icon = ?2 WHERE id = ?1", rusqlite::params![id, icon])?;
+            }
+        }
+        let stale = |icon: &str| {
+            icon.strip_prefix(crate::run_opts::TILE_ICON_PREFIX)
+                .is_some_and(|k| !crate::run_opts::TILE_ICONS.contains(&k))
+        };
+        if crate::settings::get(&tx, crate::run_opts::ME_ICON_KEY)?.is_some_and(|i| stale(&i)) {
+            let icon = crate::run_opts::pick_tile_icon(&tx)?;
+            crate::settings::set(&tx, crate::run_opts::ME_ICON_KEY, &icon)?;
+        }
+        for table in ["peers", "groups"] {
+            let rows: Vec<(i64, String)> = tx
+                .prepare(&format!("SELECT id, icon FROM {table} WHERE icon IS NOT NULL ORDER BY id"))?
+                .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?
+                .collect::<rusqlite::Result<_>>()?;
+            for (id, icon) in rows {
+                if stale(&icon) {
+                    let icon = crate::run_opts::pick_tile_icon(&tx)?;
+                    tx.execute(&format!("UPDATE {table} SET icon = ?2 WHERE id = ?1"), rusqlite::params![id, icon])?;
+                }
+            }
+        }
+        tx.execute_batch("PRAGMA user_version = 32;")?;
+        tx.commit()?;
     }
     Ok(conn)
 }

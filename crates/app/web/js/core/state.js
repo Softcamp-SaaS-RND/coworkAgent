@@ -24,6 +24,9 @@ export const state = {
   previewAll: true, // 개요 미리보기 — 카드의 대화를 전부 다시 읽기(개요에 들어옴 · 보기 바꿈 · 전체 변경 신호)
   reqBox: null, // '요청' 화면 — `null` = 개요, 탭 = 받은(`theirs`) · 보낸(`mine`)
   peerAgents: new Map(), // 상대 id → 그 PC 의 에이전트 이름(`null` = 받지 못함) — 타일을 고를 때 받는다(원격 왕복이라 새로 고침마다 묻지 않는다)
+  peerAgentsBusy: new Set(), // 상대 목록을 묻는 중인 상대 id — 받아 둔 목록을 지우지 않고 다시 물을 때도 겹쳐 묻지 않게
+  peerAgentsAt: new Map(), // 상대 id → 그 목록의 마지막 답(성공 · 실패) 시각(ms) — 다시 물을 때(`peerAgentsDue`)
+  peerAgentIcons: new Map(), // 상대 id → Map(에이전트 이름 → 아이콘 열쇠) — 마지막으로 받은 목록(받지 못해도 지우지 않는다 · 앱을 다시 켜면 비어 로봇)
   detailOpen: window.innerWidth >= 1280, // 실행 상세 — 넓은 창이면 열고 시작(저장하지 않는다)
   focusAfter: null, // 다음 화면을 그린 뒤 초점을 줄 칸 id
   peerHeads: [], // 주고받은 메시지 상대 절 머리

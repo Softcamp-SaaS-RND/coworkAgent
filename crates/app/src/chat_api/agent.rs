@@ -21,6 +21,9 @@ pub(super) struct NewAgent {
     /// Codex `--skip-git-repo-check` — 없으면 켬.
     #[serde(default)]
     skip_git: Option<bool>,
+    /// 아이콘 — `agents::ICONS` 밖이면 400, 없으면 무작위(`agents::pick_icon`).
+    #[serde(default)]
+    icon: Option<String>,
 }
 
 /// `PATCH /api/agents/{id}` — 준 항목만 바꾼다. 이름은 바꾸지 않는다(대화 · 상대 PC 가 이름으로 부른다 — 주면 400).
@@ -49,6 +52,13 @@ pub(super) struct AgentPatch {
     /// 아이콘 색 — `agents::ICON_COLORS` 밖이면 400.
     #[serde(default)]
     color: Option<String>,
+    /// 아이콘 — `agents::ICONS` 밖이면 400.
+    #[serde(default)]
+    icon: Option<String>,
+}
+
+fn icon_problem(icon: Option<&str>) -> Option<String> {
+    icon.filter(|i| !agents::ICONS.contains(i)).map(|_| format!("icon 은 {}", agents::ICONS.join(" · ")))
 }
 
 /// `uid` = 등록 세대(같은 이름 · 같은 id 로 다시 등록해도 다름 — 웹UI 저장 전 값의 주인).
@@ -59,7 +69,7 @@ pub(super) fn agent_json(a: Agent) -> Value {
         .then(|| an_core::paths::parent_read_dir(std::path::Path::new(&a.folder)))
         .flatten()
         .map(|p| p.display().to_string());
-    json!({ "id": a.id, "name": a.name, "folder": a.folder, "prompt": a.prompt, "group": a.group, "parent_read": a.parent_read, "parent_dir": up, "shell": a.shell, "color": a.color, "uid": a.uid, "engine": a.engine, "skip_git": a.skip_git })
+    json!({ "id": a.id, "name": a.name, "folder": a.folder, "prompt": a.prompt, "group": a.group, "parent_read": a.parent_read, "parent_dir": up, "shell": a.shell, "color": a.color, "icon": a.icon, "uid": a.uid, "engine": a.engine, "skip_git": a.skip_git })
 }
 
 /// 폴더는 있는 절대 경로만 — 상대 경로는 앱의 현재 폴더 기준이 되어 의도와 달라진다. 데이터 루트를 품거나 네트워크 경로면 거부
@@ -96,6 +106,9 @@ pub(super) async fn add_agent(State(chat): State<Arc<Chat>>, Json(req): Json<New
     if let Some(m) = codex_options(&req.engine, req.parent_read, req.shell) {
         return bad(m);
     }
+    if let Some(m) = icon_problem(req.icon.as_deref()) {
+        return bad(&m);
+    }
     let folder = match checked_folder(&req.folder) {
         Ok(f) => f,
         Err(m) => return bad(&m),
@@ -109,7 +122,15 @@ pub(super) async fn add_agent(State(chat): State<Arc<Chat>>, Json(req): Json<New
     }
     let skip_git = req.skip_git.unwrap_or(true);
     match agents::add_with(&db, name, &folder, req.prompt.trim(), req.parent_read, req.shell, &req.engine, skip_git) {
-        Ok(a) => (StatusCode::CREATED, Json(agent_json(a))).into_response(),
+        Ok(mut a) => {
+            if let Some(i) = req.icon {
+                if let Err(e) = agents::set_icon(&db, a.id, &i) {
+                    return db_fail(e);
+                }
+                a.icon = i;
+            }
+            (StatusCode::CREATED, Json(agent_json(a))).into_response()
+        }
         Err(e) => db_fail(e),
     }
 }
@@ -152,6 +173,9 @@ pub(super) async fn update_agent(
     {
         return bad(&format!("color 는 {}", agents::ICON_COLORS.join(" · ")));
     }
+    if let Some(m) = icon_problem(req.icon.as_deref()) {
+        return bad(&m);
+    }
     match agents::update(&db, id, &folder, &prompt, group.as_deref(), parent_read, shell) {
         Ok(Some(mut a)) => {
             if let Some(c) = req.color {
@@ -159,6 +183,12 @@ pub(super) async fn update_agent(
                     return db_fail(e);
                 }
                 a.color = c;
+            }
+            if let Some(i) = req.icon {
+                if let Err(e) = agents::set_icon(&db, id, &i) {
+                    return db_fail(e);
+                }
+                a.icon = i;
             }
             if let Some(on) = req.skip_git {
                 if let Err(e) = agents::set_skip_git(&db, id, on) {
@@ -189,7 +219,7 @@ pub(super) async fn remove_agent(State(chat): State<Arc<Chat>>, Path(id): Path<i
 
 pub(super) async fn remote_agents(State(chat): State<Arc<Chat>>, Path(id): Path<i64>) -> Response {
     match chat.remote_agents(id).await {
-        Ok(names) => Json(json!({ "names": names })).into_response(),
+        Ok((names, icons)) => Json(json!({ "names": names, "icons": icons })).into_response(),
         Err(e) => fail(e),
     }
 }

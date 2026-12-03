@@ -103,6 +103,8 @@ pub fn router_control(
         .route("/app.css", get(app_css))
         .route("/favicon.ico", get(favicon))
         .route("/fonts/{file}", get(font))
+        .route("/agent-icons/{file}", get(agent_icon))
+        .route("/tile-icons/{file}", get(tile_icon))
         .route("/api/status", get(api_status))
         .route("/api/debug", get(api_debug))
         .route("/api/debug/log", get(api_debug_log))
@@ -112,7 +114,7 @@ pub fn router_control(
         .layer(middleware::from_fn_with_state(state, guard))
 }
 
-/// 토큰 없이 주는 정적 자산(실행 파일에 박힌 상수 — 비밀 없음). `/fonts/` 는 `FONTS`, `/js/` 는 `SCRIPTS` 의 이름과 정확히 같을 때만.
+/// 토큰 없이 주는 정적 자산(실행 파일에 박힌 상수 — 비밀 없음). `/fonts/` 는 `FONTS`, `/agent-icons/` 는 `AGENT_ICONS`, `/tile-icons/` 는 `TILE_ICON_FILES`, `/js/` 는 `SCRIPTS` 의 이름과 정확히 같을 때만.
 const PUBLIC: [&str; 3] = ["/", "/app.css", "/favicon.ico"];
 
 /// 화면 모듈 — `/js/<이름>`(진입 `app.js` · `core/` · 도메인 · `settings/` · DOM 없는 `logic/`). `web/js/` 의 파일과 같아야 한다(시험 `web_assets`).
@@ -167,6 +169,48 @@ pub const SCRIPTS: &[(&str, &str)] = &[
     ("logic/search.js", include_str!("../web/js/logic/search.js")),
 ];
 
+/// 에이전트 아이콘 — AI 캐릭터(생성 이미지 128px PNG)와 그 출처 고지. 이름 = `an_core::agents::ICONS` 열쇠 + `.png`(시험 `web_assets`).
+pub const AGENT_ICONS: [(&str, &str, &[u8]); 17] = [
+    ("ai_01.png", "image/png", include_bytes!("../web/agent-icons/ai_01.png")),
+    ("ai_02.png", "image/png", include_bytes!("../web/agent-icons/ai_02.png")),
+    ("ai_03.png", "image/png", include_bytes!("../web/agent-icons/ai_03.png")),
+    ("ai_04.png", "image/png", include_bytes!("../web/agent-icons/ai_04.png")),
+    ("ai_05.png", "image/png", include_bytes!("../web/agent-icons/ai_05.png")),
+    ("ai_06.png", "image/png", include_bytes!("../web/agent-icons/ai_06.png")),
+    ("ai_07.png", "image/png", include_bytes!("../web/agent-icons/ai_07.png")),
+    ("ai_08.png", "image/png", include_bytes!("../web/agent-icons/ai_08.png")),
+    ("ai_09.png", "image/png", include_bytes!("../web/agent-icons/ai_09.png")),
+    ("ai_10.png", "image/png", include_bytes!("../web/agent-icons/ai_10.png")),
+    ("ai_11.png", "image/png", include_bytes!("../web/agent-icons/ai_11.png")),
+    ("ai_12.png", "image/png", include_bytes!("../web/agent-icons/ai_12.png")),
+    ("ai_13.png", "image/png", include_bytes!("../web/agent-icons/ai_13.png")),
+    ("ai_14.png", "image/png", include_bytes!("../web/agent-icons/ai_14.png")),
+    ("ai_15.png", "image/png", include_bytes!("../web/agent-icons/ai_15.png")),
+    ("ai_16.png", "image/png", include_bytes!("../web/agent-icons/ai_16.png")),
+    ("NOTICE.txt", "text/plain; charset=utf-8", include_bytes!("../web/agent-icons/NOTICE.txt")),
+];
+
+/// 타일 내장 그림 — 사람 캐릭터(얼굴 클로즈업 · 코드로 그린 SVG 를 128px PNG 로)와 그 출처 고지. 이름 = `an_core::run_opts::TILE_ICONS` 열쇠 + `.png`(시험 `web_assets`).
+pub const TILE_ICON_FILES: [(&str, &str, &[u8]); 17] = [
+    ("user_01.png", "image/png", include_bytes!("../web/tile-icons/user_01.png")),
+    ("user_02.png", "image/png", include_bytes!("../web/tile-icons/user_02.png")),
+    ("user_03.png", "image/png", include_bytes!("../web/tile-icons/user_03.png")),
+    ("user_04.png", "image/png", include_bytes!("../web/tile-icons/user_04.png")),
+    ("user_05.png", "image/png", include_bytes!("../web/tile-icons/user_05.png")),
+    ("user_06.png", "image/png", include_bytes!("../web/tile-icons/user_06.png")),
+    ("user_07.png", "image/png", include_bytes!("../web/tile-icons/user_07.png")),
+    ("user_08.png", "image/png", include_bytes!("../web/tile-icons/user_08.png")),
+    ("user_09.png", "image/png", include_bytes!("../web/tile-icons/user_09.png")),
+    ("user_10.png", "image/png", include_bytes!("../web/tile-icons/user_10.png")),
+    ("user_11.png", "image/png", include_bytes!("../web/tile-icons/user_11.png")),
+    ("user_12.png", "image/png", include_bytes!("../web/tile-icons/user_12.png")),
+    ("user_13.png", "image/png", include_bytes!("../web/tile-icons/user_13.png")),
+    ("user_14.png", "image/png", include_bytes!("../web/tile-icons/user_14.png")),
+    ("user_15.png", "image/png", include_bytes!("../web/tile-icons/user_15.png")),
+    ("user_16.png", "image/png", include_bytes!("../web/tile-icons/user_16.png")),
+    ("NOTICE.txt", "text/plain; charset=utf-8", include_bytes!("../web/tile-icons/NOTICE.txt")),
+];
+
 /// 화면 글꼴 — IBM Plex Sans KR(SIL OFL 1.1, IBM 배포 woff2 그대로 · 완성형 한글)과 그 라이선스. 파일을 바꾸면 이름도 바꾼다(1년 캐시).
 const FONTS: [(&str, &str, &[u8]); 4] = [
     (
@@ -196,6 +240,12 @@ fn is_public(path: &str) -> bool {
         || path
             .strip_prefix("/fonts/")
             .is_some_and(|f| FONTS.iter().any(|(name, ..)| *name == f))
+        || path
+            .strip_prefix("/agent-icons/")
+            .is_some_and(|f| AGENT_ICONS.iter().any(|(name, ..)| *name == f))
+        || path
+            .strip_prefix("/tile-icons/")
+            .is_some_and(|f| TILE_ICON_FILES.iter().any(|(name, ..)| *name == f))
         || path
             .strip_prefix("/js/")
             .is_some_and(|f| SCRIPTS.iter().any(|(name, _)| *name == f))
@@ -306,7 +356,20 @@ async fn app_css() -> impl IntoResponse {
 }
 
 async fn font(Path(file): Path<String>) -> Response {
-    match FONTS.iter().find(|(name, ..)| *name == file) {
+    asset(&FONTS, &file)
+}
+
+async fn agent_icon(Path(file): Path<String>) -> Response {
+    asset(&AGENT_ICONS, &file)
+}
+
+async fn tile_icon(Path(file): Path<String>) -> Response {
+    asset(&TILE_ICON_FILES, &file)
+}
+
+/// 실행 파일에 박힌 자산 표에서 이름이 정확히 같은 것 — 1년 캐시(파일을 바꾸면 이름도 바꾼다).
+fn asset(table: &'static [(&'static str, &'static str, &'static [u8])], file: &str) -> Response {
+    match table.iter().find(|(name, ..)| *name == file) {
         Some((_, mime, body)) => (
             [
                 (header::CONTENT_TYPE, *mime),

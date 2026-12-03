@@ -3,7 +3,8 @@ import { api } from "./core/api.js";
 import { $, act, button, el, ico, unchanged } from "./core/dom.js";
 import { closeFloat, focusAfterFloat, openFloat } from "./core/float.js";
 import { latest, state } from "./core/state.js";
-import { iconButton, railFace } from "./core/widgets.js";
+import { agentFace, iconButton, railFace } from "./core/widgets.js";
+import { agentColor, msgAgentIcon, msgAgentName, peerAgentsDue, wantsPeerIcons } from "./logic/agent.js";
 import { authorLabel, bubbleSide, ownHuman } from "./logic/author.js";
 import { contextBusy, contextLabel, contextNote, contextSize, ctxMenu } from "./logic/context.js";
 import { KIND_NAMES, MAX_OBSERVERS, asksKind, convClosed, convKindIcon, convLabel, shareCandidates, shareHead } from "./logic/conv.js";
@@ -232,7 +233,7 @@ export function messageEl(conv, m) {
     "article",
     { class: `msg ${m.author} side-${side}${own ? ` own own-${ownTint(state.settings.me_color)}` : ""}`, "data-msg": String(m.id), tabindex: "0" },
     agent
-      ? el("div", { class: "avatar agent-av", "aria-hidden": "true" }, ico("bot"))
+      ? el("div", { class: `avatar agent-av${m.mine && conv.dir !== "shared" ? ` ${agentColor(state.agents.find((a) => a.name === msgAgentName(conv, m))?.color)}` : ""}`, "aria-hidden": "true" }, agentFace(msgAgentIcon(conv, m, state.agents, state.peerAgentIcons.get(conv.peer_id))))
       : side === "theirs"
         ? el("div", { class: "avatar", "aria-hidden": "true" }, peerFace(conv, conv.dir === "shared" && m.owner !== true))
         : own
@@ -463,7 +464,11 @@ export function peerFace(conv, other = false) {
 
 export function messagesSig(conv, ms) {
   const p = state.peers.find((x) => x.id === conv.peer_id);
-  return `${messagesSigOf(state.peerNames.get(conv.peer_id), ms)}|${JSON.stringify([p?.icon, p?.color, state.settings.me_icon, state.settings.me_color])}`;
+  // 에이전트 말풍선 얼굴 = 아이콘 + (내 에이전트) 바탕 색 — 둘 중 하나만 바뀌어도 다시 그린다.
+  const icons = ms
+    .filter((m) => m.author === "agent")
+    .map((m) => [msgAgentIcon(conv, m, state.agents, state.peerAgentIcons.get(conv.peer_id)), m.mine && conv.dir !== "shared" ? agentColor(state.agents.find((a) => a.name === msgAgentName(conv, m))?.color) : null]);
+  return `${messagesSigOf(state.peerNames.get(conv.peer_id), ms)}|${JSON.stringify([p?.icon, p?.color, state.settings.me_icon, state.settings.me_color, icons])}`;
 }
 
 /// 그 글로 — 가운데로 스크롤해 잠깐 강조하고 실행 상세의 '진행' 을 그 요청으로(`#c/{대화}/m/{글}`).
@@ -508,6 +513,9 @@ export async function openConversation(conv) {
   // 그 사이 다른 대화 · 화면을 열었으면 늦게 온 응답은 버린다.
   if (!latest.is(ticket)) return;
   setConvMessages(conv, ms);
+  // 말풍선 아이콘 = 상대 에이전트 목록 — 상대 에이전트 글이 있는 대화는 열 때 · 새로 고칠 때 목록이 오래됐거나 못 받았으면 다시 묻는다(받지 못해도 지난 아이콘은 남는다).
+  const id = conv.peer_id;
+  if (wantsPeerIcons(conv) && peerAgentsDue(state.peerAgents.has(id), state.peerAgents.get(id), state.peerAgentsAt.get(id), Date.now())) loadPeerAgents(id);
   // 열어 본 대화 = 읽음(이 PC 에만) — 받은 마지막 글까지만(그 뒤 온 글은 안 읽음으로 남게), 탭이 보일 때만. 목록 · 레일 배지를 다시 읽는다.
   if (conv.unread > 0 && ms.length && document.visibilityState === "visible") {
     const upto = Math.max(...ms.map((m) => m.id));

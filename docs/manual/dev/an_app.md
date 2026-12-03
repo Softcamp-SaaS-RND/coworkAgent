@@ -33,11 +33,12 @@
   주고받기에 성공한 유닉스 초 · 없으면 `null` — 화면이 "n분 전 통신" 을 센다, #1c) ·
   `POST /api/pairing-window`(초대 생성) → `{seconds, code, invite}`. 오류 404 · 400 · 502, JSON 아닌 본문 415.
 - `chat_api::routes(chat)` — `GET/POST /api/agents`(실행 도구 `engine` 필수 — `claude` | `codex`, 없으면 422 · 밖이면 400 · Codex 에 `parent_read` · `shell` 참이면 400 · `skip_git` 없으면 켬, #1z-9 · 이름 1 ~ 64자 · 폴더는 있는 절대 경로 · 데이터 루트를 품거나 네트워크 경로면 400(`an_core::paths::agent_folder_problem`, #1a) · 같은 이름 409 · 도구 칸 없음 — `tools` 를 주면 422(#1d)) ·
-  `PATCH /api/agents/{id} {folder?, prompt?, group?, parent_read?, shell?, color?, skip_git?}`(이름 · 실행 도구 `engine` 은 바꾸지 않는다 — 주면 400, Codex 에 `parent_read` · `shell` 참 400, `skip_git` 은 세대 그대로 · #1z-9 · `color` 는 `agents::ICON_COLORS` 밖이면 400 "color 는 …", #1z-7) ·
+  `PATCH /api/agents/{id} {folder?, prompt?, group?, parent_read?, shell?, color?, icon?, skip_git?}`(이름 · 실행 도구 `engine` 은 바꾸지 않는다 — 주면 400, Codex 에 `parent_read` · `shell` 참 400, `skip_git` 은 세대 그대로 · #1z-9 · `color` 는 `agents::ICON_COLORS` 밖이면 400 "color 는 …", #1z-7 · `icon` 은 `agents::ICONS` 밖이면 400 "icon 은 …" — 세대 · 세션 그대로) ·
+  등록 `icon`(없으면 `agents::pick_icon` 무작위, 세트 밖 400) · 에이전트 JSON `icon` ·
   에이전트 JSON 에 `color`(#1z-7) · `uid`(#1z-8 R2 — 등록 세대: 같은 이름 · 같은 id 로 다시 등록하면 다름, 폴더 · 상위 · 셸이 바뀌면 새 값 — 웹UI 저장 전 값의 주인) · 에이전트 JSON 에 `group`(#1j 웹UI 는 쓰지 않는다) ·
   등록 `parent_read`(없으면 끔) · 에이전트 JSON `parent_read` · `parent_dir`(#05-2 — 실제 여는 위 폴더, 끔 · 막힌 곳이면 `null`) ·
   등록 · 수정 `shell`(#05-3 — 없으면 끔 · 그대로) · 에이전트 JSON `shell` — 웹UI 는 끔 → 켬으로 보낼 때만 `window.confirm(SHELL_WARN)`(`js/logic/agent.js` `shellConfirmNeeded`, 취소 = 보내지 않음) ·
-  `DELETE /api/agents/{id}` · `GET /api/peers/{id}/agents` → `{names}` · `GET/POST /api/conversations`(목록 = 요약 `title` · `last_state` · `last_at` · `last{text, author, mine, agent, via}|null`(#1j — 마지막 글, `text` 앞 120자);
+  `DELETE /api/agents/{id}` · `GET /api/peers/{id}/agents` → `{names, icons}`(`icons[i]` = `names[i]` 의 아이콘 열쇠 — 받은 값을 `clean_remote_icons` 로 거른 것, 모르면 빈 문자열) · `GET/POST /api/conversations`(목록 = 요약 `title` · `last_state` · `last_at` · `last{text, author, mine, agent, via}|null`(#1j — 마지막 글, `text` 앞 120자);
   `{peer_id, agent, text, title?}` → 201 `{conversation, message}`) · `PATCH /api/conversations/{id} {title}`(이 PC 에만, 빈 문자열 = 지움) ·
   `GET /api/messages?side=theirs|mine&peer=&kind=human|agent&q=&limit=`(대화를 가로지른 글 — 거른 뒤 최신순, 기본 200 · 최대 500) · `GET /api/runs` `{cap, running, waiting}`(항목 `message_id` · `conversation_id` · `peer_id` · `peer` · `agent` · `text` 앞 40자 — #1b) ·
   `PUT /api/runs {cap}`(정수 1 ~ 8 아니면 400, 저장 + 문에 바로) · `GET/POST /api/conversations/{id}/messages`(GET `limit` = 마지막 N 개만, 오래된 것부터 — 1 ~ 500 밖 400, #1z-4 개요 미리보기 · 대화 글 목록 메시지에
@@ -112,7 +113,9 @@
   401) → `Authorization: Bearer` 만(쿠키 읽지 않음 · `/api/events` 만 `?t=` 도) 401. 모든 응답(401 · 403 포함)에 `server::CSP` · `X-Frame-Options:
   DENY` · `X-Content-Type-Options: nosniff` · `Referrer-Policy: no-referrer`, `GET /` 는 `Cache-Control: no-store`. 웹UI 는 `view::entryToken` 으로
   주소의 `t` 를 sessionStorage 로 옮기고 주소창에서 지운다 · 401 이면 `#disconnected` 안내. 경로 `/` · `/js/{모듈}`(`server::SCRIPTS` 의 이름과 정확히 같을 때만 토큰 없이 — 표 밖 이름은 토큰 없으면 401 · 있으면 404) · `/app.css` · `/favicon.ico` · `/fonts/{파일}`(#1p — `server::FONTS`
-  에 있는 이름만 토큰 없이, IBM Plex Sans KR woff2 3 · `LICENSE.txt` · `Cache-Control: public, max-age=31536000, immutable`, 그 밖 이름은 토큰 없으면 401 · 있으면 404) · `/api/status`(`version` · `data_dir` · `db` · `cli_api` = `server::CLI_API`(1) — CLI 가 보내기 전 확인) · `POST /api/open` ·
+  에 있는 이름만 토큰 없이, IBM Plex Sans KR woff2 3 · `LICENSE.txt` · `Cache-Control: public, max-age=31536000, immutable`, 그 밖 이름은 토큰 없으면 401 · 있으면 404) · `/agent-icons/{파일}`(`server::AGENT_ICONS` —
+  `an_core::agents::ICONS` 열쇠 + `.png` 16 · `NOTICE.txt`, 글꼴과 같은 규칙 — 표 이름만 토큰 없이 · 1년 캐시) · `/tile-icons/{파일}`(`server::TILE_ICON_FILES` —
+  `an_core::run_opts::TILE_ICONS` 열쇠 + `.png` 16 · `NOTICE.txt`, 같은 규칙) · `/api/status`(`version` · `data_dir` · `db` · `cli_api` = `server::CLI_API`(1) — CLI 가 보내기 전 확인) · `POST /api/open` ·
   디버깅(#1z-8, 토큰 필요): `GET /api/debug` → `{version, os, arch, data_dir, files: [{key: db|log, path, size|null}]}`(경로 = `Paths::under(data_dir)` — 신원 키 · `instance.json` · 지문 칸 없음) ·
   `GET /api/debug/log` → `{path, lines}` = 로그 파일 끝 `LOG_TAIL_BYTES`(64 KiB) 안의 마지막 `LOG_TAIL_LINES`(200) 줄(`server::tail_lines` — 중간에서 시작하면 잘린 첫 줄 버림, 파일 없으면 빈 목록).
 - `POST /api/open` — `open_browser()` 가 `Err` 면 500, 아니면 204. 두 번째 실행은 5xx 를 재시도 없이 실패 종료.

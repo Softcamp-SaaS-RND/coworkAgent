@@ -95,6 +95,8 @@ import {
   meTint,
   ownTint,
   tileTint,
+  TILE_ICONS,
+  tileIconUrl,
 } from "./js/logic/peer.js";
 import {
   inboxRows,
@@ -193,6 +195,15 @@ import {
   agentSavedText,
   agentSaveFailText,
   agentDeleteAsk,
+  AGENT_ICONS,
+  agentIconUrl,
+  msgAgentIcon,
+  peerIconMap,
+  peerAgentsDue,
+  peerAgentsNext,
+  wantsPeerIcons,
+  PEER_AGENTS_TTL_MS,
+  PEER_AGENTS_RETRY_MS,
 } from "./js/logic/agent.js";
 import {
   entryToken,
@@ -1388,7 +1399,7 @@ test("agent_patch — 셸 · 상위 읽기는 바꿨을 때만 보낸다(오래 
 });
 
 test("agent_color — 아이콘 색은 바꿨을 때만 보내고, 모르는 값 · 옛 응답은 기본(#1z-7)", () => {
-  assert.deepEqual(AGENT_COLORS, ["agent-tile", "peer-1", "peer-2", "peer-3", "peer-4", "peer-5"]);
+  assert.deepEqual(AGENT_COLORS, ["agent-tile", "peer-1", "peer-2", "peer-3", "peer-4", "peer-5", "white"]);
   assert.equal(agentColor(undefined), "agent-tile");
   assert.equal(agentColor("#ff0000"), "agent-tile");
   assert.equal(agentColor("peer-3"), "peer-3");
@@ -2841,4 +2852,92 @@ test("conv_info — 대화 정보 줄: 받은 대화 = 기간 · 도구 · 폴�
   assert.equal(stopped[4].icon, "swap");
   assert.ok(!convInfoRows({ ...info, relay_blocked: true }, "out", now).some((r) => r.label === "자동 왕복"), "보낸 대화에는 없음");
   assert.match(INFO_CMD_HINT, /세션/);
+});
+
+test("agent_icon — 열쇠 목록(AI 캐릭터 16)은 an_core ICONS 와 같고, 옛 동물 열쇠 ·  세트 밖 · 빈 값은 그림 주소 없음(로봇)", () => {
+  const rs = readFileSync(new URL("../../core/src/agents.rs", import.meta.url), "utf8");
+  const block = rs.slice(rs.indexOf("pub const ICONS"), rs.indexOf("];", rs.indexOf("pub const ICONS")));
+  assert.deepEqual(AGENT_ICONS, [...block.matchAll(/"([a-z0-9_]+)"/g)].map((m) => m[1]));
+  assert.equal(AGENT_ICONS.length, 16);
+  assert.equal(agentIconUrl("ai_01"), "/agent-icons/ai_01.png");
+  for (const bad of ["", null, undefined, "owl", "../x", "ai_01.png", "ai_17", "user_01"]) assert.equal(agentIconUrl(bad), null, String(bad));
+});
+
+test("agent_icon — 상대 목록 답 → 이름별 열쇠(옛 응답 · 길이 다름 = 비움)", () => {
+  assert.deepEqual([...peerIconMap({ names: ["a", "b"], icons: ["ai_01", ""] })], [["a", "ai_01"], ["b", ""]]);
+  assert.equal(peerIconMap({ names: ["a"] }).size, 0, "옛 응답(icons 없음)");
+  assert.equal(peerIconMap({ names: ["a", "b"], icons: ["ai_01"] }).size, 0, "길이 다름");
+  assert.equal(peerIconMap(null).size, 0);
+});
+
+test("agent_icon — 말풍선 에이전트 아이콘: 받은 대화 내 에이전트 · 보낸 대화 상대 · 자동 왕복 양쪽 · 멘션 · 공유 · 모름", () => {
+  const mine = [{ name: "review", icon: "ai_01" }, { name: "relay", icon: "ai_02" }, { name: "lint", icon: "owl" }];
+  const peer = new Map([["review", "ai_03"], ["helper", "ai_04"], ["their-relay", "ai_05"]]);
+  // 받은 대화 — 내 에이전트의 답 = 대화 에이전트(내 목록), 멘션이면 그 에이전트.
+  assert.equal(msgAgentIcon({ dir: "in", agent: "review" }, { mine: true }, mine, peer), "ai_01");
+  assert.equal(msgAgentIcon({ dir: "in", agent: "review" }, { mine: true, agent: "relay" }, mine, peer), "ai_02");
+  // 받은 대화의 자동 왕복 — 상대 쪽 에이전트 글 = relay_agent(상대 목록).
+  assert.equal(msgAgentIcon({ dir: "in", agent: "review", relay_agent: "their-relay" }, { mine: false }, mine, peer), "ai_05");
+  // 보낸 대화 — 상대 에이전트의 답 = 대화 에이전트(상대 목록, 같은 이름이 내 목록에 있어도 상대 것), 멘션이면 그 에이전트.
+  assert.equal(msgAgentIcon({ dir: "out", agent: "review" }, { mine: false }, mine, peer), "ai_03");
+  assert.equal(msgAgentIcon({ dir: "out", agent: "review" }, { mine: false, agent: "helper" }, mine, peer), "ai_04");
+  // 보낸 대화의 자동 왕복 — 내 에이전트 글 = relay_agent(내 목록).
+  assert.equal(msgAgentIcon({ dir: "out", agent: "review", relay_agent: "relay" }, { mine: true }, mine, peer), "ai_02");
+  // 공유 · 모르는 이름 · 세트 밖 열쇠 · 상대 목록 없음 = null(로봇).
+  assert.equal(msgAgentIcon({ dir: "shared", agent: "review" }, { mine: false }, mine, peer), null);
+  assert.equal(msgAgentIcon({ dir: "out", agent: "nope" }, { mine: false }, mine, peer), null);
+  assert.equal(msgAgentIcon({ dir: "in", agent: "lint" }, { mine: true }, mine, peer), null, "세트 밖 열쇠");
+  assert.equal(msgAgentIcon({ dir: "out", agent: "review" }, { mine: false }, mine, undefined), null, "상대 목록을 받지 못함");
+});
+
+test("agent_icon — 저장 본문: 아이콘은 바꿨을 때만, 세트 밖은 싣지 않음", () => {
+  const a = { folder: "f", prompt: "", icon: "ai_01" };
+  assert.deepEqual(agentPatch(a, { folder: "f", prompt: "", icon: "ai_01" }), { folder: "f", prompt: "" });
+  assert.deepEqual(agentPatch(a, { folder: "f", prompt: "", icon: "ai_02" }), { folder: "f", prompt: "", icon: "ai_02" });
+  assert.deepEqual(agentPatch(a, { folder: "f", prompt: "", icon: "dragon" }), { folder: "f", prompt: "" });
+});
+
+test("agent_icon — 상대 목록 다시 묻기: 묻지 않음 = 예 · 묻는 중 = 아니오 · 받은 뒤 TTL · 못 받은 뒤 RETRY 경계", () => {
+  const t = 1_000_000;
+  assert.equal(peerAgentsDue(false, undefined, undefined, t), true, "한 번도 묻지 않음");
+  assert.equal(peerAgentsDue(true, undefined, t - 999_999, t), false, "묻는 중");
+  assert.equal(peerAgentsDue(true, ["a"], t - PEER_AGENTS_TTL_MS + 1, t), false, "받은 뒤 TTL 전 — 상대가 바꾼 아이콘은 TTL 뒤에");
+  assert.equal(peerAgentsDue(true, ["a"], t - PEER_AGENTS_TTL_MS, t), true, "받은 뒤 TTL — 다시 물음(아이콘 변경 반영)");
+  assert.equal(peerAgentsDue(true, null, t - PEER_AGENTS_RETRY_MS + 1, t), false, "못 받은 뒤 RETRY 전");
+  assert.equal(peerAgentsDue(true, null, t - PEER_AGENTS_RETRY_MS, t), true, "못 받은 뒤 RETRY — 복구 후 다시 물음");
+  assert.ok(PEER_AGENTS_RETRY_MS < PEER_AGENTS_TTL_MS);
+});
+
+test("agent_icon — 상대 에이전트 글이 있는 대화: 보낸 대화 · 자동 왕복 받은 대화(공유 · 일반 받은 대화 아님)", () => {
+  assert.equal(wantsPeerIcons({ dir: "out" }), true);
+  assert.equal(wantsPeerIcons({ dir: "out", relay_agent: "mine" }), true, "자동 왕복 보낸 대화 — 상대 대화 에이전트");
+  assert.equal(wantsPeerIcons({ dir: "in", relay_agent: "theirs" }), true, "자동 왕복 받은 대화");
+  assert.equal(wantsPeerIcons({ dir: "in" }), false);
+  assert.equal(wantsPeerIcons({ dir: "shared", relay_agent: "x" }), false);
+  assert.equal(wantsPeerIcons(null), false);
+});
+
+test("agent_icon — 다시 물어도 받아 둔 이름 목록 유지(멘션 후보 · 등록된 에이전트 줄이 비지 않음), 처음 · 못 받은 뒤는 묻는 중 · 받지 못함", () => {
+  assert.deepEqual(peerAgentsNext(["a"]), ["a"], "다시 묻는 동안");
+  assert.deepEqual(peerAgentsNext(["a"], null), ["a"], "다시 물어 못 받음 — 지난 목록");
+  assert.deepEqual(peerAgentsNext(["a"], ["b"]), ["b"], "받음");
+  assert.equal(peerAgentsNext(undefined), undefined, "처음 — 묻는 중");
+  assert.equal(peerAgentsNext(null), undefined, "못 받은 뒤 — 묻는 중");
+  assert.equal(peerAgentsNext(undefined, null), null, "처음 못 받음");
+  assert.deepEqual(peerAgentsNext(null, []), [], "빈 목록도 받은 것");
+});
+
+test("tile_icon — 내장 그림 열쇠 = an_core TILE_ICONS(사람 캐릭터 16 · 옛 장비 없음), set: + 목록 안만 주소, 색 7(white 끝) = an_core ICON_COLORS", () => {
+  const ro = readFileSync(new URL("../../core/src/run_opts.rs", import.meta.url), "utf8");
+  const tb = ro.slice(ro.indexOf("pub const TILE_ICONS"), ro.indexOf("];", ro.indexOf("pub const TILE_ICONS")));
+  assert.deepEqual(TILE_ICONS, [...tb.matchAll(/"([a-z0-9_]+)"/g)].map((m) => m[1]));
+  assert.equal(TILE_ICONS.length, 16);
+  assert.ok(!TILE_ICONS.includes("laptop") && !TILE_ICONS.includes("gear"));
+  assert.equal(tileIconUrl("set:user_01"), "/tile-icons/user_01.png");
+  for (const bad of ["set:", "set:laptop", "set:user_17", "set:../user_01", "user_01", "", null, undefined, "data:image/png;base64,iVBORw0KGgoAAAA"]) assert.equal(tileIconUrl(bad), null, String(bad));
+  const ag = readFileSync(new URL("../../core/src/agents.rs", import.meta.url), "utf8");
+  const cb = ag.slice(ag.indexOf("pub const ICON_COLORS"), ag.indexOf("];", ag.indexOf("pub const ICON_COLORS")));
+  assert.deepEqual(AGENT_COLORS, [...cb.matchAll(/"([a-z0-9-]+)"/g)].map((m) => m[1]));
+  assert.equal(tileTint("white"), "tinted white", "흰색도 타일 색 — 투명 바탕(app.css)");
+  assert.equal(ownTint("white"), "white");
 });

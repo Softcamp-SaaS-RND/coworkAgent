@@ -3,12 +3,13 @@ import { api } from "./core/api.js";
 import { $, el, ico } from "./core/dom.js";
 import { state } from "./core/state.js";
 import { agentTile, rowTile } from "./core/widgets.js";
+import { peerAgentsDue } from "./logic/agent.js";
 import { convKindIcon } from "./logic/conv.js";
 import { displayName } from "./logic/format.js";
 import { searchGroups } from "./logic/search.js";
 import { Latest } from "./logic/sync.js";
 import { newChat } from "./compose.js";
-import { pickTile } from "./rail.js";
+import { loadPeerAgents, pickTile } from "./rail.js";
 import { go } from "./shell.js";
 
 export const searchAsk = new Latest();
@@ -36,7 +37,12 @@ export function searchMark(m) {
     const p = state.peers.find((x) => x.id === m.peer);
     return rowTile("small", p?.icon, p?.color);
   }
-  if (m.owner === "me") return agentTile(state.agents.find((a) => a.name === m.name)?.color, "small");
+  if (m.owner === "me") {
+    const a = state.agents.find((x) => x.name === m.name);
+    return agentTile(a?.color, "small", a?.icon);
+  }
+  const icon = state.peerAgentIcons.get(m.owner)?.get(m.name);
+  if (icon) return agentTile(undefined, "small", icon);
   return el("span", { class: "pa small", "aria-hidden": "true" }, el("span", { class: "tile-shape" }, ico("bot")));
 }
 
@@ -55,6 +61,16 @@ export async function runSearch() {
     return;
   }
   if (!searchAsk.is(ticket)) return; // 그 사이 더 쳤다
+  renderSearch(r);
+  // 상대 에이전트 아이콘 — 그 상대 목록이 없거나 오래됐으면 묻고, 오면 같은 검색이 그대로일 때 다시 그린다(못 받으면 지난 아이콘 · 로봇).
+  const owners = new Set((r.agents ?? []).map((a) => a.owner).filter((o) => typeof o === "number"));
+  for (const id of owners)
+    if (peerAgentsDue(state.peerAgents.has(id), state.peerAgents.get(id), state.peerAgentsAt.get(id), Date.now()))
+      loadPeerAgents(id).then(() => searchAsk.is(ticket) && renderSearch(r));
+}
+
+/// 검색 결과 상자 — 묶음별 줄(칩 · 라벨 · 부제 · 닫힌 대화 태그).
+function renderSearch(r) {
   const groups = searchGroups(r, state.peerNames, state.convs);
   if (!groups.length) {
     showSearch([el("p", { class: "hint", text: "맞는 것 없음" })]);

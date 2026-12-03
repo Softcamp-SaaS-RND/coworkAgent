@@ -21,8 +21,15 @@ pub const SHELL_TOOLS: &[&str] = &["Bash"];
 pub const ENGINES: [&str; 2] = ["claude", "codex"];
 pub const CODEX: &str = "codex";
 
-/// 아이콘 색 — 웹UI 타일 색 토큰 열쇠(클래스 이름 그대로), 첫 값이 기본. 이 PC 화면에만 쓴다(상대 PC 에 보내지 않는다).
-pub const ICON_COLORS: [&str; 6] = ["agent-tile", "peer-1", "peer-2", "peer-3", "peer-4", "peer-5"];
+/// 아이콘 색 — 웹UI 타일 색 토큰 열쇠(클래스 이름 그대로), 첫 값이 기본. 아이콘 바탕 색 — 이 PC 화면에만 쓴다(색은 상대 PC 에 보내지 않는다).
+/// 끝 값 `white` = 투명 바탕(색 면 없음 · 선은 본문 색) — 사람이 고를 때만, 처음 무작위 색([`crate::run_opts::TILE_COLOR_RANDOM`])에는 없다.
+pub const ICON_COLORS: [&str; 7] = ["agent-tile", "peer-1", "peer-2", "peer-3", "peer-4", "peer-5", "white"];
+
+/// 아이콘 — 실행 파일에 든 AI 캐릭터 그림(생성 이미지 128px — `crates/app/web/agent-icons/{열쇠}.png`, 출처 `NOTICE.txt`)의 열쇠.
+/// 열쇠만 상대 PC 에 보내고(에이전트 목록 답) 그림은 각 PC 의 같은 세트를 쓴다. 빈 문자열 · 모르는 열쇠(옛 동물 열쇠 포함) = 로봇.
+pub const ICONS: [&str; 16] = [
+    "ai_01", "ai_02", "ai_03", "ai_04", "ai_05", "ai_06", "ai_07", "ai_08", "ai_09", "ai_10", "ai_11", "ai_12", "ai_13", "ai_14", "ai_15", "ai_16",
+];
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Agent {
@@ -40,6 +47,8 @@ pub struct Agent {
     pub shell: bool,
     /// 아이콘 색 — [`ICON_COLORS`] 중 하나. 실행에 닿지 않는다.
     pub color: String,
+    /// 아이콘 — [`ICONS`] 중 하나(빈 문자열 = 로봇). 실행에 닿지 않는다.
+    pub icon: String,
     /// 실행 도구 — [`ENGINES`] 중 하나, 등록 뒤 바꾸지 않는다.
     pub engine: String,
     /// Codex 실행에 `--skip-git-repo-check`(기본 켬). Claude 에이전트는 쓰지 않는다. 실행에만 닿아 세대 · 세션은 그대로.
@@ -48,7 +57,7 @@ pub struct Agent {
     pub uid: String,
 }
 
-const COLS: &str = "id, name, folder, prompt, grp, coalesce(uid, ''), parent_read, shell, color, engine, skip_git";
+const COLS: &str = "id, name, folder, prompt, grp, coalesce(uid, ''), parent_read, shell, color, engine, skip_git, icon";
 
 fn row(r: &Row) -> rusqlite::Result<Agent> {
     Ok(Agent {
@@ -63,6 +72,7 @@ fn row(r: &Row) -> rusqlite::Result<Agent> {
         color: r.get(8)?,
         engine: r.get(9)?,
         skip_git: r.get(10)?,
+        icon: r.get(11)?,
     })
 }
 
@@ -71,7 +81,7 @@ pub fn add(conn: &Connection, name: &str, folder: &str, prompt: &str) -> rusqlit
     add_with(conn, name, folder, prompt, false, false, ENGINES[0], true)
 }
 
-/// [`add`] + 상위 한 단계 읽기 허용(`parent_read`) · 셸 명령 실행 허용(`shell`) · 실행 도구(`engine` — 값 검사는 부르는 쪽) · Codex Git 확인 건너뜀(`skip_git`).
+/// [`add`] 와 같으나 아이콘은 무작위([`pick_icon`]) — + 상위 한 단계 읽기 허용(`parent_read`) · 셸 명령 실행 허용(`shell`) · 실행 도구(`engine` — 값 검사는 부르는 쪽) · Codex Git 확인 건너뜀(`skip_git`).
 #[allow(clippy::too_many_arguments)]
 pub fn add_with(
     conn: &Connection,
@@ -84,9 +94,9 @@ pub fn add_with(
     skip_git: bool,
 ) -> rusqlite::Result<Agent> {
     conn.execute(
-        "INSERT INTO agents (name, folder, tools, prompt, created_at, uid, parent_read, shell, engine, skip_git)
-         VALUES (?1, ?2, ?3, ?4, unixepoch(), lower(hex(randomblob(16))), ?5, ?6, ?7, ?8)",
-        params![name, folder, READ_ONLY_TOOLS.join(","), prompt, parent_read, shell, engine, skip_git],
+        "INSERT INTO agents (name, folder, tools, prompt, created_at, uid, parent_read, shell, engine, skip_git, icon)
+         VALUES (?1, ?2, ?3, ?4, unixepoch(), lower(hex(randomblob(16))), ?5, ?6, ?7, ?8, ?9)",
+        params![name, folder, READ_ONLY_TOOLS.join(","), prompt, parent_read, shell, engine, skip_git, pick_icon(conn)?],
     )?;
     by_name(conn, name).map(|a| a.expect("방금 쓴 프로필"))
 }
@@ -164,6 +174,36 @@ pub fn set_skip_git(conn: &Connection, id: i64, on: bool) -> rusqlite::Result<()
 pub fn set_color(conn: &Connection, id: i64, color: &str) -> rusqlite::Result<()> {
     conn.execute("UPDATE agents SET color = ?2 WHERE id = ?1", params![id, color])?;
     Ok(())
+}
+
+/// 상대 PC 가 보낸 아이콘 열쇠 — 이름과 길이가 다르면 전부 빈 문자열, [`ICONS`] 밖 열쇠는 그 칸만 빈 문자열(원격 값은 신뢰하지 않는 입력).
+pub fn clean_remote_icons(names: &[String], icons: &[String]) -> Vec<String> {
+    if icons.len() != names.len() {
+        return vec![String::new(); names.len()];
+    }
+    icons.iter().map(|i| if ICONS.contains(&i.as_str()) { i.clone() } else { String::new() }).collect()
+}
+
+/// 아이콘만 바꾼다 — 실행에 닿지 않아 세대 · 세션은 그대로. 값 검사는 부르는 쪽([`ICONS`]).
+pub fn set_icon(conn: &Connection, id: i64, icon: &str) -> rusqlite::Result<()> {
+    conn.execute("UPDATE agents SET icon = ?2 WHERE id = ?1", params![id, icon])?;
+    Ok(())
+}
+
+/// 지금 가장 적게 쓰인 아이콘들 가운데 무작위 하나 — 세트 크기까지는 에이전트끼리 겹치지 않고, 다 쓰면 한 바퀴 더.
+pub fn pick_icon(conn: &Connection) -> rusqlite::Result<String> {
+    let mut used = [0i64; ICONS.len()];
+    let mut q = conn.prepare("SELECT icon, count(*) FROM agents GROUP BY icon")?;
+    for r in q.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?)))? {
+        let (icon, n) = r?;
+        if let Some(i) = ICONS.iter().position(|k| *k == icon) {
+            used[i] = n;
+        }
+    }
+    let least = used.iter().copied().min().unwrap_or(0);
+    let free: Vec<&str> = ICONS.iter().zip(used).filter(|(_, n)| *n == least).map(|(k, _)| *k).collect();
+    let i: i64 = conn.query_row("SELECT abs(random() % ?1)", [free.len() as i64], |r| r.get(0))?;
+    Ok(free[i as usize].to_string())
 }
 
 pub fn by_id(conn: &Connection, id: i64) -> rusqlite::Result<Option<Agent>> {

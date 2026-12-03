@@ -41,6 +41,11 @@ pub const MAX_TITLE_CHARS: usize = 100;
 /// 타일 아이콘 — 웹UI 가 고른 그림을 줄여 만든 PNG data URL 만(PNG 서명의 base64 로 시작), 이 글자 수까지.
 pub const ICON_PREFIX: &str = "data:image/png;base64,iVBORw0KGgo";
 pub const MAX_ICON_CHARS: usize = 65_536;
+/// 타일 내장 그림 — 저장 값 `set:{열쇠}`, 그림은 실행 파일에 든 사람 캐릭터 `crates/app/web/tile-icons/{열쇠}.png`(얼굴 클로즈업 128px, 출처 `NOTICE.txt`). 이 PC 화면에만.
+pub const TILE_ICON_PREFIX: &str = "set:";
+pub const TILE_ICONS: [&str; 16] = [
+    "user_01", "user_02", "user_03", "user_04", "user_05", "user_06", "user_07", "user_08", "user_09", "user_10", "user_11", "user_12", "user_13", "user_14", "user_15", "user_16",
+];
 /// 사이드바(대화 목록) 폭(px).
 pub const SIDE_WIDTH_KEY: &str = "ui_side_width";
 pub const SIDE_WIDTHS: std::ops::RangeInclusive<i64> = 200..=560;
@@ -54,7 +59,7 @@ pub const ME_ALIAS_KEY: &str = "me_alias";
 pub const ME_ICON_KEY: &str = "me_icon";
 /// '나' 타일 색 — [`crate::agents::ICON_COLORS`] 중 하나, 빈 값 = 흑연(기본).
 pub const ME_COLOR_KEY: &str = "me_color";
-/// 상대 · 그룹 타일의 처음 색 — [`crate::agents::ICON_COLORS`] 여섯 중 무작위 하나(SQL 식, 새 행 · 스키마 29 의 있던 행에 한 번 쓴다).
+/// 상대 · 그룹 타일의 처음 색 — [`crate::agents::ICON_COLORS`] 앞 여섯(흰색 빼고) 중 무작위 하나(SQL 식, 새 행 · 스키마 29 의 있던 행에 한 번 쓴다).
 pub const TILE_COLOR_RANDOM: &str = "(CASE abs(random()) % 6 WHEN 0 THEN 'agent-tile' WHEN 1 THEN 'peer-1' WHEN 2 THEN 'peer-2' \
      WHEN 3 THEN 'peer-3' WHEN 4 THEN 'peer-4' ELSE 'peer-5' END)";
 
@@ -89,10 +94,40 @@ pub fn clean_title(s: &str) -> Result<Option<String>, String> {
     clean_label(s, MAX_TITLE_CHARS, "대화 제목")
 }
 
-/// 타일 아이콘 — 빈 문자열이면 `None`(지움), PNG data URL(서명 · base64 글자 · 길이)이 아니면 `Err`.
+/// 타일 내장 그림 하나 — 나 · 상대 · 그룹에 지금 가장 적게 쓰인 사람 캐릭터들 가운데 무작위(`set:{열쇠}`) — 세트 크기까지 겹치지 않는다.
+pub fn pick_tile_icon(conn: &Connection) -> rusqlite::Result<String> {
+    let mut used = [0i64; TILE_ICONS.len()];
+    let mut count = |icon: &str| {
+        if let Some(i) = icon.strip_prefix(TILE_ICON_PREFIX).and_then(|k| TILE_ICONS.iter().position(|t| *t == k)) {
+            used[i] += 1;
+        }
+    };
+    if let Some(i) = settings::get(conn, ME_ICON_KEY)? {
+        count(&i);
+    }
+    for table in ["peers", "groups"] {
+        let mut q = conn.prepare(&format!("SELECT icon FROM {table} WHERE icon IS NOT NULL"))?;
+        for icon in q.query_map([], |r| r.get::<_, String>(0))? {
+            count(&icon?);
+        }
+    }
+    let least = used.iter().copied().min().unwrap_or(0);
+    let free: Vec<&str> = TILE_ICONS.iter().zip(used).filter(|(_, n)| *n == least).map(|(k, _)| *k).collect();
+    let i: i64 = conn.query_row("SELECT abs(random() % ?1)", [free.len() as i64], |r| r.get(0))?;
+    Ok(format!("{TILE_ICON_PREFIX}{}", free[i as usize]))
+}
+
+/// 타일 아이콘 — 빈 문자열이면 `None`(지움), 내장 그림 `set:{열쇠}`([`TILE_ICONS`] 안) 또는 PNG data URL(서명 · base64 글자 · 길이)이 아니면 `Err`.
 pub fn clean_icon(s: &str) -> Result<Option<String>, String> {
     if s.is_empty() {
         return Ok(None);
+    }
+    if let Some(key) = s.strip_prefix(TILE_ICON_PREFIX) {
+        return if TILE_ICONS.contains(&key) {
+            Ok(Some(s.to_string()))
+        } else {
+            Err(format!("내장 그림은 {TILE_ICON_PREFIX}{{{}}}", TILE_ICONS.join(" · ")))
+        };
     }
     let ok = s.len() <= MAX_ICON_CHARS
         && s.strip_prefix(ICON_PREFIX).is_some_and(|rest| {
@@ -267,6 +302,20 @@ mod tests {
                 .count(),
             32
         );
+    }
+
+    #[test]
+    fn tile_icon_set_keys() {
+        for k in TILE_ICONS {
+            let v = format!("{TILE_ICON_PREFIX}{k}");
+            assert_eq!(clean_icon(&v), Ok(Some(v.clone())));
+        }
+        for bad in ["set:", "set:dragon", "set:laptop", "set:gear", "set:robot", "set:../user_01", "set:user_01.png", "set:User_01", "set: user_01", "set:user_17", "user_01"] {
+            assert!(clean_icon(bad).is_err(), "{bad}");
+        }
+        let mut sorted = TILE_ICONS;
+        sorted.sort();
+        assert_eq!(sorted, TILE_ICONS, "사전순");
     }
 
     #[test]

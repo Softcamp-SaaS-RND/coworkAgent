@@ -46,14 +46,18 @@ impl Chat {
         Ok(peer)
     }
 
-    pub async fn remote_agents(&self, peer_id: i64) -> io::Result<Vec<String>> {
+    /// 상대 PC 의 에이전트 — (이름들, 같은 길이의 아이콘 열쇠들 — 모르거나 없으면 빈 문자열).
+    pub async fn remote_agents(&self, peer_id: i64) -> io::Result<(Vec<String>, Vec<String>)> {
         let peer = self.paired_peer(peer_id)?;
         match self
             .node
             .send(addr(&peer)?, Some(peer.spki.clone()), &Request::Agents)
             .await?
         {
-            (Response::Agents { names }, _) => Ok(names),
+            (Response::Agents { names, icons }, _) => {
+                let icons = agents::clean_remote_icons(&names, &icons);
+                Ok((names, icons))
+            }
             (other, _) => Err(refused(other)),
         }
     }

@@ -63,8 +63,11 @@ OS UI · HTTP · 암호를 모른다(SPKI 는 BLOB 으로만).
 - `agents::Agent.parent_read`(#05-2 — 상위 한 단계 읽기 허용) · `Agent.shell`(#05-3 — 셸 명령 실행 허용) · `add_with(conn, name, folder, prompt, parent_read, shell)`(`add` = 둘 다 끔) ·
   `update(conn, id, folder, prompt, group, parent_read, shell)` — 폴더 · `parent_read` · `shell` 이 바뀌면 새 세대(`uid`) · `forget_sessions`(끈 뒤 위 폴더 내용 · 셸 출력이 든 세션 · 요약을 잇지 않게).
   `agents::SHELL_TOOLS` — 셸을 켠 실행에 더하는 도구(Windows `Bash` · `PowerShell`, 그 밖 `Bash`).
-  `agents::ICON_COLORS`(#1z-7 — `agent-tile` · `peer-1` ~ `peer-5`, 웹UI 타일 색 클래스 이름, 첫 값 기본) · `Agent.color` · `set_color(conn, id, color)` — 색만 바꾼다(세대 · 세션 그대로,
+  `agents::ICON_COLORS`(#1z-7 — `agent-tile` · `peer-1` ~ `peer-5` · 끝 `white`(투명 바탕 — 사람이 고를 때만, 처음 무작위 색 `run_opts::TILE_COLOR_RANDOM` 은 앞 여섯), 웹UI 타일 색 클래스 이름, 첫 값 기본) · `Agent.color` · `set_color(conn, id, color)` — 색만 바꾼다(세대 · 세션 그대로,
   값 검사는 부르는 쪽). 이 PC 화면에만 — 상대 PC 에 보내는 에이전트 목록(`names`)에 없다.
+  `agents::ICONS`(AI 캐릭터 16 열쇠 `ai_01` ~ `ai_16` — AI 생성 128px, 그림은 `crates/app/web/agent-icons/{열쇠}.png`, 출처 `NOTICE.txt`) · `Agent.icon` · `set_icon(conn, id, icon)`(아이콘만 — 세대 · 세션 그대로,
+  값 검사는 부르는 쪽) · `pick_icon(conn)`(지금 가장 적게 쓰인 열쇠들 가운데 무작위 — `add_with` 가 새 에이전트에 쓴다) · `clean_remote_icons(names, icons)`(상대가 보낸 열쇠 거르기 —
+  길이가 다르면 전부 빈 문자열, 세트 밖은 그 칸 빈 문자열). 아이콘 열쇠는 상대 PC 에 보낸다(`Response::Agents.icons`), 색은 보내지 않는다.
 - `agents` — `Agent { id, name, folder, prompt, group, uid }`(`uid` = 세대 — 등록 · 폴더 변경 때 새 값) · `add(conn, name, folder, prompt)`(`agents.tools`
   열은 `NOT NULL` 이라 5개를 적어 두고 읽지 않는다) · `by_name` ·
   `by_id` · `list` · `remove` · `update(id, folder, prompt, group)`(`group` 은 #1j 화면이 쓰지 않는다 · 이름은 바꾸지 않는다 — 대화 · 상대 PC 가 이름으로 부른다. 폴더가 바뀌면
@@ -117,7 +120,7 @@ OS UI · HTTP · 암호를 모른다(SPKI 는 BLOB 으로만).
 - `run_opts` — 실행 옵션 · 화면 설정의 검증과 기본값 단일 지점. `DEFAULT_MODEL`(`sonnet`) · `DEFAULT_EFFORT`(`high`) · `EFFORTS` ·
   설정 키 `MODEL_KEY` · `EFFORT_KEY` · `THEME_KEY`(`ui_theme` — `THEMES` `light` · `dark`, 없거나 틀리면 `THEMES[0]` = `light` — #1x) · `TILE_SIZE_KEY`(`ui_tile_size`
   — `TILE_SIZES` `small` · `normal`, #1x) · `HOME_VIEW_KEY`(`ui_home_view` — `HOME_VIEWS` `preview` · `list`, #1z-4) · `HOME_ZOOM_KEY`(`ui_home_zoom` — `HOME_ZOOMS` 100 · 125 · 150 · 175 · 200, `home_zoom` 없거나 밖이면 100, #1z-6) · `SIDE_WIDTH_KEY` · `ME_ALIAS_KEY` · `ME_ICON_KEY` · `MODELS`(`opus` · `sonnet` · `haiku` — #1d) · `valid_model`(목록 안) ·
-  `valid_effort` · `clean_group` · `clean_alias` · `clean_title` · `clean_icon`(PNG data URL) · `defaults` · `resolve(conn, peer)`(상대 덮어쓰기 →
+  `valid_effort` · `clean_group` · `clean_alias` · `clean_title` · `clean_icon`(PNG data URL 또는 내장 그림 `set:{열쇠}` — `TILE_ICON_PREFIX` · `TILE_ICONS` 사람 캐릭터 16 `user_01` ~ `user_16`, 그림은 `crates/app/web/tile-icons/{열쇠}.png` · `pick_tile_icon` — 나 · 상대 · 그룹을 함께 세어 가장 적게 쓰인 것 가운데 무작위) · `defaults` · `resolve(conn, peer)`(상대 덮어쓰기 →
   전역 → 기본값) · `theme` · `tile_size`(없거나 틀리면 `small`) · `home_view`(없거나 틀리면 `preview`) · `side_width` · `me_tile`. 읽기는 `rusqlite::Result` — 없거나 틀린 값만 기본값, DB 오류는 그대로 낸다.
 - `log_file::FileLogger::install(path, level)` — `LOG_ROTATE_BYTES`(1 MiB)를 넘게 되는 기록 전에 `.1` 로 회전(1개 보관). 패닉 훅도 단다(#1e) —
   `error` "패닉: {메시지} — {파일}:{줄}" 뒤 기본 훅(stderr).
@@ -135,6 +138,8 @@ OS UI · HTTP · 암호를 모른다(SPKI 는 BLOB 으로만).
   스키마 19(#1m, 한 트랜잭션): `messages.ctx_tokens` · `ctx_op` · `ctx_seeds(conversation_id, agent, text)`. `chat::Author::Context` · `set_ctx_tokens` ·
   `add_context` · `finish_context` · `sessions(conv)` · `clear_sessions(conv, keep_seeds)` · `set_ctx_seed` · `ctx_seed` · `drop_ctx_seed`, `pending` 은 구분선
   글 먼저 · 구분선은 내 활동 · 미리보기 · 안 읽음 · 가로지른 글 · 메모 범위에서 뺌.
+  스키마 32(한 트랜잭션): 내장 아이콘 세트 교체 — 세트 밖 에이전트 아이콘(옛 동물 · 빈 값) → id 순 `pick_icon`, 세트 밖 타일 `set:`(옛 장비 그림) → 나 → 상대 → 그룹 차례 `run_opts::pick_tile_icon`, 올린 그림 · 없음 그대로.
+  스키마 31(한 트랜잭션): `agents.icon`(TEXT NOT NULL, 기본 `''`) — 더한 뒤 있던 에이전트를 id 순으로 `pick_icon`(세트 크기까지 겹치지 않음)으로 한 번 정해 저장.
   스키마 30(#1z-20, 한 트랜잭션): 색인 `outbox_msg(msg_id)`(글마다 보내기 줄 — `outbox::for_message`) · `messages_conv_lc(conversation_id, lc, uuid)`(대화 안 순서 끝 글).
   스키마 29(#1z-15, 한 트랜잭션): `peers.color` · `groups.color`(TEXT NOT NULL — 이 PC 의 타일 색, `agents::ICON_COLORS` 열쇠) — 더한 뒤 있던 행은
   `run_opts::TILE_COLOR_RANDOM`(SQL `abs(random()) % 6`)으로 한 번 정해 저장, 새 상대(`peers::upsert` INSERT — 다시 hello 갱신은 색 그대로) · 새 그룹(`groups::add`)도 같은 식.

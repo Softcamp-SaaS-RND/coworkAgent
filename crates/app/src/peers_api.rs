@@ -29,7 +29,7 @@ pub(crate) struct PeerView {
     /// 이 상대 요청 실행의 덮어쓰기 — `null` 이면 전역 기본값.
     model: Option<String>,
     effort: Option<String>,
-    /// 이 PC 에서 부르는 표시 이름 · 타일 아이콘(PNG data URL) — `null` 이면 원래 이름 · 글자 타일.
+    /// 이 PC 에서 부르는 표시 이름 · 타일 아이콘(PNG data URL 또는 내장 그림 `set:{열쇠}`) — `null` 이면 원래 이름 · 글자 타일.
     alias: Option<String>,
     icon: Option<String>,
     /// 이 PC 의 타일 색(`an_core::agents::ICON_COLORS` 중 하나).

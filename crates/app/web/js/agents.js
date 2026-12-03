@@ -2,6 +2,7 @@
 import { $, el } from "./core/dom.js";
 import { state } from "./core/state.js";
 import { agentTile } from "./core/widgets.js";
+import { peerAgentsDue } from "./logic/agent.js";
 import { displayName } from "./logic/format.js";
 import { SESSION_NEW } from "./logic/shell.js";
 import { newChat } from "./compose.js";
@@ -15,7 +16,8 @@ import { foldEl } from "./sidebar.js";
 export function loadAgentsView() {
   const p = state.peers.find((x) => x.id === state.railPeer);
   const peers = p ? [p] : state.peers.filter((x) => x.paired);
-  for (const x of peers) if (!state.peerAgents.has(x.id)) loadPeerAgents(x.id);
+  // 아이콘이 바뀌었을 수 있다 — 오래됐거나 못 받은 목록도 다시 묻는다(묻는 중은 겹쳐 묻지 않는다).
+  for (const x of peers) if (peerAgentsDue(state.peerAgents.has(x.id), state.peerAgents.get(x.id), state.peerAgentsAt.get(x.id), Date.now())) loadPeerAgents(x.id);
   renderAgentsView();
 }
 
@@ -23,7 +25,7 @@ export function renderAgentsView() {
   const p = state.peers.find((x) => x.id === state.railPeer);
   const peers = p ? [p] : state.peers.filter((x) => x.paired);
   $("agents_title").textContent = p ? `${displayName(p)}의 에이전트` : "등록된 에이전트";
-  // 앞 표시 = 상대 에이전트 점 · 내 에이전트는 고른 색 로봇 타일.
+  // 앞 표시 = 상대 에이전트 점(아이콘을 받았으면 그 아이콘) · 내 에이전트는 고른 색 바탕 아이콘 타일.
   const row = (name, sub, props, lead = el("span", { class: "agent-dot", "aria-hidden": "true" })) =>
     el(
       "li",
@@ -40,14 +42,22 @@ export function renderAgentsView() {
     if (names === undefined) return [el("li", { class: "hint", text: `${displayName(x)} · 불러오는 중 …` })];
     if (names === null) return [el("li", { class: "hint", text: `${displayName(x)} · 목록을 받지 못했습니다` })];
     // 줄 오른쪽 "세션 생성" 단추 — 줄을 눌러도 같다.
+    // 앞 표시 = 그 PC 가 정한 아이콘(기본 색 바탕) — 모르면(이전 버전 상대) 점.
+    const icons = state.peerAgentIcons.get(x.id);
     return names.map((n) => {
-      const li = row(n, null, {
-        href: "#new",
-        onclick: (ev) => {
-          ev.preventDefault();
-          newChat(x.id, n);
+      const icon = icons?.get(n);
+      const li = row(
+        n,
+        null,
+        {
+          href: "#new",
+          onclick: (ev) => {
+            ev.preventDefault();
+            newChat(x.id, n);
+          },
         },
-      });
+        ...(icon ? [agentTile(undefined, "small", icon)] : []),
+      );
       li.classList.add("has-edit");
       li.append(el("button", { type: "button", class: "small agent-new", "aria-label": `${SESSION_NEW} · ${n}`, text: SESSION_NEW, onclick: () => newChat(x.id, n) }));
       return li;
@@ -72,7 +82,7 @@ export function renderAgentsView() {
           editAgent(a.id);
         },
       },
-      agentTile(a.color, "small"),
+      agentTile(a.color, "small", a.icon),
     );
     const pen = el("button", { type: "button", class: "icon-btn agent-edit", title: "편집", "aria-label": `${a.name} 편집`, onclick: () => editAgent(a.id) });
     pen.innerHTML = PENCIL_SVG;

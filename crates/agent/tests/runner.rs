@@ -17,6 +17,7 @@ fn agent(prompt: &str) -> Agent {
         parent_read: false,
         shell: false,
         color: "agent-tile".into(),
+        icon: String::new(),
         engine: "claude".into(),
         skip_git: true,
     }

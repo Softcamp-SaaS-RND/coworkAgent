@@ -745,3 +745,29 @@ async fn group_json_has_no_peers() {
     assert!(r.get("peers").is_none(), "{r}");
     assert!(a.groups().await[0].get("peers").is_none());
 }
+
+/// 흰색(투명 바탕) — 그룹 타일 색으로 고르면 저장 · 다시 읽어도 남음.
+#[tokio::test(flavor = "multi_thread")]
+async fn white_color_group() {
+    let a = side("white").await;
+    let (code, g) = a.call("POST", "/api/groups", json!({ "name": "흰" })).await;
+    assert_eq!(code, 201, "{g}");
+    let path = format!("/api/groups/{}", g["id"]);
+    let (code, r) = a.call("PATCH", &path, json!({ "color": "white" })).await;
+    assert_eq!((code, r["color"].clone()), (200, json!("white")), "{r}");
+    assert_eq!(a.groups().await[0]["color"], json!("white"));
+}
+
+/// 타일 내장 그림 — 그룹 아이콘을 `set:{열쇠}` 로 바꾸면 저장 · 다시 읽어도 남고, 밖 열쇠는 400 · 그대로.
+#[tokio::test(flavor = "multi_thread")]
+async fn tile_icon_set_group() {
+    let a = side("tset").await;
+    let (code, g) = a.call("POST", "/api/groups", json!({ "name": "장비" })).await;
+    assert_eq!(code, 201, "{g}");
+    let path = format!("/api/groups/{}", g["id"]);
+    let (code, r) = a.call("PATCH", &path, json!({ "icon": "set:user_02" })).await;
+    assert_eq!((code, r["icon"].clone()), (200, json!("set:user_02")), "{r}");
+    let (code, _) = a.call("PATCH", &path, json!({ "icon": "set:gear" })).await;
+    assert_eq!(code, 400);
+    assert_eq!(a.groups().await[0]["icon"], json!("set:user_02"));
+}

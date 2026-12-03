@@ -134,12 +134,12 @@ impl Chat {
     }
 
     fn agents(&self) -> io::Result<Response> {
-        let names = agents::list(&self.db())
+        let (names, icons) = agents::list(&self.db())
             .map_err(db_err)?
             .into_iter()
-            .map(|a| a.name)
-            .collect();
-        Ok(Response::Agents { names })
+            .map(|a| (a.name, a.icon))
+            .unzip();
+        Ok(Response::Agents { names, icons })
     }
 
     fn inbound_message(

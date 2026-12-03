@@ -305,6 +305,9 @@ pub enum Response {
     },
     Agents {
         names: Vec<String>,
+        /// `icons[i]` = `names[i]` 의 아이콘 열쇠(`an_core::agents::ICONS`) — 이전 버전은 싣지 않는다(빈 배열). 받는 쪽은 신뢰하지 않고 거른다.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        icons: Vec<String>,
     },
     /// `Status` 의 답 — `queued`(`ahead` = 앞 사람 수) · `running` · `done`(답을 보냈거나 보내는 중) · `unknown`.
     Status {
@@ -458,6 +461,19 @@ impl Request {
 #[cfg(test)]
 mod tests {
     use super::clean_code;
+
+    /// 이전 버전 꼴(아이콘 없음)도 읽히고, 새 꼴에도 `names` 는 그대로 있다(이전 버전은 모르는 `icons` 를 버린다).
+    #[test]
+    fn agents_icons_wire_compat() {
+        use super::Response;
+        let old: Response = serde_json::from_str(r#"{"type":"agents","names":["review"]}"#).unwrap();
+        assert_eq!(old, Response::Agents { names: vec!["review".into()], icons: vec![] });
+        let new = Response::Agents { names: vec!["review".into()], icons: vec!["owl".into()] };
+        let v: serde_json::Value = serde_json::to_value(&new).unwrap();
+        assert_eq!(v, serde_json::json!({ "type": "agents", "names": ["review"], "icons": ["owl"] }));
+        let empty = serde_json::to_value(Response::Agents { names: vec![], icons: vec![] }).unwrap();
+        assert_eq!(empty, serde_json::json!({ "type": "agents", "names": [] }), "빈 아이콘은 싣지 않는다");
+    }
 
     #[test]
     fn clean_code_keeps_known_shape_only() {

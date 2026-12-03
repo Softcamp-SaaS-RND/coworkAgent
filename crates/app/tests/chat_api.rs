@@ -181,6 +181,30 @@ async fn agents_crud_api() {
     assert!(list.as_array().unwrap().is_empty());
 }
 
+/// 아이콘 — 등록: 생략 = 세트 안 무작위 · 지정 = 그 값 · 밖 400. PATCH: 안 값 저장 · 다시 읽어도 남음 · 밖 400 · 그대로.
+#[tokio::test(flavor = "multi_thread")]
+async fn agent_icon_api() {
+    let a = side("icon").await;
+    let (port, h) = web(a.chat.clone()).await;
+    let folder = a.paths.root().display().to_string();
+    let icons = an_core::agents::ICONS;
+    let (code, auto) = call(port, &h, "POST", "/api/agents", &serde_json::json!({ "name": "auto", "folder": folder, "engine": "claude" }).to_string()).await;
+    assert_eq!(code, 201, "{auto}");
+    assert!(auto["icon"].as_str().is_some_and(|i| icons.contains(&i)), "{auto}");
+    let (code, r) = call(port, &h, "POST", "/api/agents", &serde_json::json!({ "name": "bad", "folder": folder, "engine": "claude", "icon": "../x" }).to_string()).await;
+    assert_eq!(code, 400, "{r}");
+    let (code, owl) = call(port, &h, "POST", "/api/agents", &serde_json::json!({ "name": "owl", "folder": folder, "engine": "claude", "icon": "ai_03" }).to_string()).await;
+    assert_eq!((code, owl["icon"].as_str()), (201, Some("ai_03")), "{owl}");
+    let path = format!("/api/agents/{}", auto["id"]);
+    let (code, c) = call(port, &h, "PATCH", &path, r#"{"icon":"ai_04"}"#).await;
+    assert_eq!((code, c["icon"].as_str(), &c["uid"]), (200, Some("ai_04"), &auto["uid"]), "{c}");
+    let (code, c) = call(port, &h, "PATCH", &path, r#"{"icon":"owl"}"#).await;
+    assert_eq!(code, 400, "{c}");
+    let (_, list) = call(port, &h, "GET", "/api/agents", "").await;
+    let mine = list.as_array().unwrap().iter().find(|x| x["id"] == auto["id"]).unwrap();
+    assert_eq!(mine["icon"].as_str(), Some("ai_04"), "{list}");
+}
+
 /// 실행 도구(#1z-9) — 필수(없으면 422 · 모르는 값 400) · 바꾸지 않음(PATCH 400) · Codex 에 Claude 전용 옵션 400 · Git 확인 건너뜀 기본 켬 · 끔 · 켬.
 #[tokio::test(flavor = "multi_thread")]
 async fn agents_engine_api() {
@@ -254,6 +278,7 @@ async fn conversation_api_roundtrip() {
     let (code, r) = call(port, &h, "GET", &format!("/api/peers/{}/agents", pb.id), "").await;
     assert_eq!(code, 200, "{r}");
     assert_eq!(r["names"], serde_json::json!(["review"]));
+    assert!(r["icons"][0].as_str().is_some_and(|i| an_core::agents::ICONS.contains(&i)), "이름과 같은 차례의 아이콘 열쇠: {r}");
 
     let body = serde_json::json!({ "peer_id": pb.id, "agent": "review", "text": "안녕" });
     let (code, r) = call(port, &h, "POST", "/api/conversations", &body.to_string()).await;
@@ -871,4 +896,19 @@ async fn conv_info_api() {
     assert_eq!(gone["agent"], serde_json::Value::Null, "지운 에이전트");
     assert!(gone["cmd"]["text"].is_string(), "명령은 남는다");
     assert_eq!(call(port, &h, "GET", "/api/conversations/999/info", "").await.0, 404);
+}
+
+/// 흰색(투명 바탕) — 에이전트 아이콘 색으로 고르면 저장 · 다시 읽어도 남음, 세대 그대로.
+#[tokio::test(flavor = "multi_thread")]
+async fn white_color_agent() {
+    let a = side("white").await;
+    let (port, h) = web(a.chat.clone()).await;
+    let folder = a.paths.root().display().to_string();
+    let (code, made) = call(port, &h, "POST", "/api/agents", &serde_json::json!({ "name": "w", "folder": folder, "engine": "claude" }).to_string()).await;
+    assert_eq!(code, 201, "{made}");
+    let path = format!("/api/agents/{}", made["id"]);
+    let (code, r) = call(port, &h, "PATCH", &path, r#"{"color":"white"}"#).await;
+    assert_eq!((code, r["color"].as_str(), &r["uid"]), (200, Some("white"), &made["uid"]), "{r}");
+    let (_, list) = call(port, &h, "GET", "/api/agents", "").await;
+    assert_eq!(list[0]["color"].as_str(), Some("white"));
 }

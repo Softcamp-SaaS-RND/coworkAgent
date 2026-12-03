@@ -4,6 +4,7 @@ import { $, button, el, unchanged } from "./core/dom.js";
 import { closeFloat, focusAfterFloat, openFloat } from "./core/float.js";
 import { state } from "./core/state.js";
 import { railFace, tileName } from "./core/widgets.js";
+import { peerAgentsNext, peerIconMap } from "./logic/agent.js";
 import { keepsConversation } from "./logic/conv.js";
 import { displayName } from "./logic/format.js";
 import { presence, tileUnread } from "./logic/peer.js";
@@ -11,7 +12,7 @@ import { RAIL_W, groupNameError, groupUnread, inGroup, railSize, tileKeeps } fro
 import { route } from "./logic/shell.js";
 import { renderAgentsView } from "./agents.js";
 import { fillPeerSelects } from "./compose.js";
-import { renderConvHead } from "./conv.js";
+import { openConversation, renderConvHead } from "./conv.js";
 import { keepFocus, keepOrder, orderStamp, railDragging, tileGrab } from "./drag.js";
 import { refreshHome } from "./home.js";
 import { renderPeerList } from "./settings/conn.js";
@@ -210,15 +211,25 @@ export function pickTile(id) {
 
 $("rail_me").addEventListener("click", () => pickTile(null));
 
-/// 상대 PC 의 에이전트 이름 — 원격 왕복이라 에이전트 화면 · 멘션이 없을 때만 묻는다.
+/// 상대 PC 의 에이전트 이름 · 아이콘 — 원격 왕복이라 에이전트 화면 · 멘션이 없을 때와 아이콘 목록이 오래됐을 때만 묻는다.
+/// 받아 둔 목록이 있으면 다시 묻는 동안 · 못 받아도 그 목록을 그대로 둔다(멘션 후보 · 등록된 에이전트 줄이 비거나 "받지 못함" 으로 바뀌지 않게).
 export async function loadPeerAgents(id) {
-  state.peerAgents.set(id, undefined); // 묻는 중 — 같은 상대를 겹쳐 묻지 않는다
+  if (state.peerAgentsBusy.has(id)) return; // 같은 상대를 겹쳐 묻지 않는다
+  state.peerAgentsBusy.add(id);
+  state.peerAgents.set(id, peerAgentsNext(state.peerAgents.get(id))); // 묻는 중(받아 둔 목록이 있으면 그대로)
   try {
-    state.peerAgents.set(id, (await api("GET", `/api/peers/${id}/agents`)).names);
+    const r = await api("GET", `/api/peers/${id}/agents`);
+    state.peerAgents.set(id, peerAgentsNext(state.peerAgents.get(id), r.names));
+    state.peerAgentIcons.set(id, peerIconMap(r));
   } catch {
-    state.peerAgents.set(id, null);
+    state.peerAgents.set(id, peerAgentsNext(state.peerAgents.get(id), null));
+  } finally {
+    state.peerAgentsBusy.delete(id);
   }
+  state.peerAgentsAt.set(id, Date.now());
   if (route(location.hash).view === "agents") renderAgentsView();
+  // 열린 대화의 말풍선 아이콘 — 서명(`messagesSig`)에 아이콘이 들어 있어 바뀐 경우에만 다시 그린다.
+  if (state.current?.peer_id === id && route(location.hash).view === "conversation") openConversation(state.current);
 }
 
 /// "그룹 +" — 이름 한 칸 → 만들고 그 그룹을 고른다. `after` 가 있으면(그룹설정 "+ 그룹 추가") 고르지 않고 그것을

@@ -1,6 +1,6 @@
 //! 화면 모듈 표(`server::SCRIPTS`) — `web/js/` 의 파일과 같고, 상대 `import` 대상이 표에 있고, 가져오는 이름을 대상이 `export` 한다.
 //! 진입은 `core/token.js` 를 맨 먼저 평가하고(토큰이 없으면 다른 모듈의 최상위 코드가 돌지 않는다), DOM 없는 `logic/` 은 UI 모듈을 부르지 않는다.
-use an_app::server::SCRIPTS;
+use an_app::server::{AGENT_ICONS, SCRIPTS, TILE_ICON_FILES};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
@@ -107,4 +107,39 @@ fn token_first_and_layers() {
             assert!(only.iter().any(|p| target.starts_with(p)), "{module} → {target}: {only:?} 만 import");
         }
     }
+}
+
+/// 내장 아이콘 표 하나 — 파일 = 표 이름 = 열쇠 + `.png` + `NOTICE.txt`, 그림은 128×128 RGBA PNG(IHDR), 옛 세트 파일(동물 · Fluent SVG · 라이선스) 없음.
+fn check_icon_table(dir: &str, table: &[(&str, &str, &[u8])], keys: &[&str]) {
+    let base = Path::new(env!("CARGO_MANIFEST_DIR")).join(dir);
+    let mut on_disk = BTreeSet::new();
+    files(&base, &base, &mut on_disk);
+    let listed: BTreeSet<String> = table.iter().map(|(name, ..)| name.to_string()).collect();
+    assert_eq!(on_disk, listed, "{dir} 파일 = 표 이름");
+    let mut want: BTreeSet<String> = keys.iter().map(|k| format!("{k}.png")).collect();
+    want.insert("NOTICE.txt".into());
+    assert_eq!(listed, want, "{dir} 표 = 열쇠 + .png + NOTICE.txt");
+    for (name, mime, body) in table {
+        if !name.ends_with(".png") {
+            assert!(std::str::from_utf8(body).unwrap().contains("Antigravity"), "{name} 출처 고지");
+            continue;
+        }
+        assert_eq!((*mime, &body[..8]), ("image/png", &b"\x89PNG\r\n\x1a\n"[..]), "{name}");
+        let w = u32::from_be_bytes(body[16..20].try_into().unwrap());
+        let h = u32::from_be_bytes(body[20..24].try_into().unwrap());
+        assert_eq!((w, h, body[24], body[25]), (128, 128, 8, 6), "{name} 128×128 · 8비트 RGBA");
+    }
+    assert!(on_disk.iter().all(|f| !f.ends_with(".svg") && f != "LICENSE" && f != "License.txt"), "옛 세트 파일 없음: {on_disk:?}");
+}
+
+/// 에이전트 아이콘 표 = `an_core::agents::ICONS`(AI 캐릭터 16) + `.png` + 출처 고지 = `web/agent-icons/` 파일.
+#[test]
+fn agent_icons_match_keys_and_files() {
+    check_icon_table("web/agent-icons", &AGENT_ICONS, &an_core::agents::ICONS);
+}
+
+/// 타일 내장 그림 표 = `an_core::run_opts::TILE_ICONS`(사람 캐릭터 16) + `.png` + 출처 고지 = `web/tile-icons/` 파일.
+#[test]
+fn tile_icons_match_keys_and_files() {
+    check_icon_table("web/tile-icons", &TILE_ICON_FILES, &an_core::run_opts::TILE_ICONS);
 }

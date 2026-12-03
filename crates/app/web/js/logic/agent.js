@@ -76,12 +76,62 @@ export function agentPatch(a, form) {
   if (!!form.parent_read !== !!a.parent_read) body.parent_read = !!form.parent_read;
   if (!!form.shell !== !!a.shell) body.shell = !!form.shell;
   if (form.color !== undefined && form.color !== agentColor(a.color)) body.color = form.color; // 아이콘 색
+  if (form.icon !== undefined && agentIconUrl(form.icon) && form.icon !== a.icon) body.icon = form.icon; // 아이콘
   if (form.skip_git !== undefined && !!form.skip_git !== (a.skip_git ?? true)) body.skip_git = !!form.skip_git; // Codex Git 확인 건너뜀
   return body;
 }
-/// 에이전트 아이콘 색(an_core `agents::ICON_COLORS` 와 같다, `app.css` 색 클래스 이름 그대로). 첫 값이 기본.
-export const AGENT_COLORS = ["agent-tile", "peer-1", "peer-2", "peer-3", "peer-4", "peer-5"];
+/// 에이전트 · 타일 아이콘 색(an_core `agents::ICON_COLORS` 와 같다, `app.css` 색 클래스 이름 그대로). 첫 값이 기본, 끝 `white` = 투명 바탕(선 · 글자 본문 색).
+export const AGENT_COLORS = ["agent-tile", "peer-1", "peer-2", "peer-3", "peer-4", "peer-5", "white"];
 /// 저장된 색 → 그릴 색(옛 응답 · 모르는 값 = 기본).
 export function agentColor(c) {
   return AGENT_COLORS.includes(c) ? c : AGENT_COLORS[0];
+}
+
+/// 에이전트 아이콘 열쇠(an_core `agents::ICONS` 와 같은 차례) — 실행 파일에 든 AI 캐릭터 그림 `/agent-icons/{열쇠}.png`.
+export const AGENT_ICONS = [
+  "ai_01", "ai_02", "ai_03", "ai_04", "ai_05", "ai_06", "ai_07", "ai_08", "ai_09", "ai_10", "ai_11", "ai_12", "ai_13", "ai_14", "ai_15", "ai_16",
+];
+/// 아이콘 열쇠 → 그림 주소(세트 밖 · 빈 값 · 옛 응답 = `null` — 로봇).
+export function agentIconUrl(key) {
+  return AGENT_ICONS.includes(key) ? `/agent-icons/${key}.png` : null;
+}
+/// 상대 에이전트 목록 답(`{names, icons}`) → 이름 → 열쇠(옛 응답 · 길이 다름 = 빈 Map).
+export function peerIconMap(r) {
+  const names = r?.names ?? [];
+  const icons = r?.icons ?? [];
+  return new Map(icons.length === names.length ? names.map((n, i) => [n, icons[i]]) : []);
+}
+/// 상대 에이전트 목록을 다시 물을 때 — 받은 지 이만큼 지나면(상대가 아이콘을 바꿨을 수 있다) · 받지 못한 지 이만큼 지나면(다시 켜졌을 수 있다).
+export const PEER_AGENTS_TTL_MS = 60_000;
+export const PEER_AGENTS_RETRY_MS = 10_000;
+/// 상대 에이전트 목록을 지금 물을까 — 묻지 않았으면 예, 묻는 중(`undefined`)이면 아니오, 받았으면 TTL · 못 받았으면(`null`) RETRY 가 지났을 때.
+/// `has` = `state.peerAgents.has(id)`, `names` = 그 값, `at` = 마지막으로 답(성공 · 실패)을 받은 시각(ms).
+export function peerAgentsDue(has, names, at, now) {
+  if (!has) return true;
+  if (names === undefined) return false;
+  return now - (at ?? 0) >= (names === null ? PEER_AGENTS_RETRY_MS : PEER_AGENTS_TTL_MS);
+}
+/// 상대 에이전트 이름 목록의 다음 값 — 묻는 동안(`got` 생략) · 못 받았을 때(`got === null`)는 받아 둔 목록(배열)이 있으면 그대로,
+/// 없으면 묻는 중 `undefined` · 받지 못함 `null`. 받았으면 그 목록.
+export function peerAgentsNext(prev, got) {
+  if (Array.isArray(got)) return got;
+  if (Array.isArray(prev)) return prev;
+  return got === null ? null : undefined;
+}
+/// 이 대화에 상대 에이전트의 글(아이콘)이 있는가 — 보낸 대화 · 자동 왕복 받은 대화(공유 사본은 로봇).
+export function wantsPeerIcons(conv) {
+  return !!conv && conv.dir !== "shared" && (conv.dir === "out" || !!conv.relay_agent);
+}
+/// 에이전트 글을 낸 에이전트 이름 — 멘션(`m.agent`), 없으면 그 글 쪽의 대화 에이전트 또는 자동 왕복 에이전트.
+export function msgAgentName(conv, m) {
+  return m.agent ?? (!!m.mine === (conv.dir === "in") ? conv.agent : conv.relay_agent);
+}
+/// 말풍선 에이전트 아이콘 열쇠 — 이 PC 에이전트의 글(`m.mine`)은 내 에이전트 목록(`mine` = [{name, icon}])에서, 상대 에이전트의 글은 그 상대 목록(`peer` = 이름 → 열쇠)에서.
+/// 이름 = 멘션 에이전트(`m.agent`), 없으면 대화 에이전트(`conv.agent` — 받은 대화는 내 쪽, 보낸 대화는 상대 쪽) 또는 반대쪽의 자동 왕복 에이전트(`conv.relay_agent`).
+/// 공유 사본 · 못 찾음 = `null`(로봇 — 공유 사본은 이름만으로 어느 PC 의 에이전트인지 가를 수 없다).
+export function msgAgentIcon(conv, m, mine, peer) {
+  if (!conv || conv.dir === "shared") return null;
+  const name = msgAgentName(conv, m);
+  const key = m.mine ? (mine ?? []).find((a) => a.name === name)?.icon : peer?.get(name);
+  return agentIconUrl(key) ? key : null;
 }

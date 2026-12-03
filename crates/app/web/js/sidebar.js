@@ -139,7 +139,7 @@ export function convItem({ c, label }, section, sideList = false, opts = {}) {
       { href: `#c/${c.id}`, title: label.sub, draggable: "false" },
       // 한 줄: 유형 아이콘(무채 — 응답 = 로봇 · 문의 = 사람 · 공유 = 눈) · 제목 · 실행 중 점 · 안 읽음 수 · 시각.
       // 사이드바 대화 목록(`sideList`)의 내 대화 줄은 아이콘 없음 — 그 목록의 기본이 내가 연 대화라 다른 절(에이전트 · 공유)만 표시한다.
-      opts.agent ? agentTile(state.agents.find((a) => a.name === c.agent)?.color, "small") : sideList && c.dir === "out" ? "" : kindChip(c, "room-kind"),
+      opts.agent ? agentTile(state.agents.find((a) => a.name === c.agent)?.color, "small", state.agents.find((a) => a.name === c.agent)?.icon) : sideList && c.dir === "out" ? "" : kindChip(c, "room-kind"),
       el(
         "span",
         { class: "room-text" },
@@ -247,7 +247,7 @@ export function renderStarred() {
 export function renderAgentConvs() {
   const paired = state.railPeer == null ? pairedIds() : [state.railPeer];
   const sections = agentConvSections(sortByPos(scopedConvs()), paired, state.peerNames);
-  const sig = JSON.stringify([state.current?.id, state.agents.map((a) => [a.name, a.color]), sections.map((s) => [s.key, s.title, s.rows.map((r) => [r.c, r.label])])]);
+  const sig = JSON.stringify([state.current?.id, state.agents.map((a) => [a.name, a.color, a.icon]), sections.map((s) => [s.key, s.title, s.rows.map((r) => [r.c, r.label])])]);
   if (!needsRender($("agent_convs_list"), sig, false)) return;
   $("agent_convs_list").replaceChildren(
     ...(sections.length

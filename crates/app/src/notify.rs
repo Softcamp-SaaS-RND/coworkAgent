@@ -765,7 +765,7 @@ pub struct SettingsPatch {
     pub ui_side_width: Option<i64>,
     /// 접은 절 열쇠 목록([`run_opts::clean_folded`]) — 통째로 바꾼다.
     pub ui_folded: Option<Vec<String>>,
-    /// '나' 타일 — 표시 이름 · 아이콘(PNG data URL). 빈 문자열 = 지움.
+    /// '나' 타일 — 표시 이름 · 아이콘(PNG data URL 또는 내장 그림 `set:{열쇠}`). 빈 문자열 = 지움.
     pub me_alias: Option<String>,
     pub me_icon: Option<String>,
     /// '나' 타일 색 — `an_core::agents::ICON_COLORS` 중 하나, 빈 문자열 = 흑연(기본).

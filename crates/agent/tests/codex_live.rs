@@ -23,6 +23,7 @@ fn live_codex_answers_and_resumes() {
         parent_read: false,
         shell: false,
         color: "agent-tile".into(),
+        icon: String::new(),
         engine: "codex".into(),
         skip_git: true,
     };
