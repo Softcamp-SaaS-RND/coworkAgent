@@ -50,7 +50,12 @@ impl Chat {
             _ => None,
         };
         // 대화가 있는 요청 — 처리 뒤 웹UI 변경 신호.
-        let changed = req.conv().map(str::to_owned);
+        // 폴더 보기는 대화를 바꾸지 않는다 — 목록 · 조각마다 화면을 다시 그리지 않게.
+        let changed = if matches!(req, Request::Files { .. } | Request::FileRead { .. }) {
+            None
+        } else {
+            req.conv().map(str::to_owned)
+        };
         let result = match req {
             Request::Agents => self.agents(),
             Request::Message {
@@ -108,6 +113,10 @@ impl Chat {
             Request::ShareNotice { conv, n } => self.inbound_share_notice(peer, conv, n),
             Request::Leave { conv } => self.inbound_leave(peer, conv),
             Request::Clear { conv, id } => self.inbound_clear(peer, conv, id),
+            Request::Files { conv, agent, path, from } => Ok(self.inbound_files(peer, conv, agent, path, from)),
+            Request::FileRead { conv, agent, path, offset, size, mtime } => {
+                Ok(self.inbound_file_read(peer, conv, agent, path, offset, size.zip(mtime)))
+            }
             reply @ Request::Reply { .. } => self.inbound_reply(peer, reply),
             post @ Request::Post { .. } => self.inbound_post(peer, post),
             _ => Ok(Response::error("bad_request")),

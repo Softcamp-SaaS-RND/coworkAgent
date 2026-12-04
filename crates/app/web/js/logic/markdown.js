@@ -42,7 +42,7 @@ export function cells(line) {
     .map((c) => inlines(c.trim()));
 }
 
-/// markdown → 블록 목록(제목 · 목록 · 코드 블록 · 인용 · 표 · 문단). 값은 글자뿐 — 그리는 쪽(UI `conv.js` `markdownEl`)이 textContent 로만 넣는다.
+/// markdown → 블록 목록(제목 · 목록 · 코드 블록(언어 표시가 있으면 `lang`) · 인용 · 표 · 문단). 값은 글자뿐 — 그리는 쪽(UI `conv.js` `markdownEl`)이 textContent 로만 넣는다.
 export function markdownBlocks(text) {
   const lines = (text ?? "").replace(/\r\n?/g, "\n").split("\n");
   const blocks = [];
@@ -56,9 +56,10 @@ export function markdownBlocks(text) {
     let m;
     if (/^\s*```/.test(line)) {
       flush();
+      const lang = line.trim().slice(3).trim();
       const code = [];
       for (i++; i < lines.length && !/^\s*```/.test(lines[i]); i++) code.push(lines[i]);
-      blocks.push({ type: "code", text: code.join("\n") });
+      blocks.push({ type: "code", text: code.join("\n"), ...(lang && { lang }) });
     } else if ((m = /^(#{1,6})\s+(.*)$/.exec(line))) {
       flush();
       blocks.push({ type: "h", level: m[1].length, inlines: inlines(m[2].trim()) });

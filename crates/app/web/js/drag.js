@@ -4,11 +4,11 @@ import { $ } from "./core/dom.js";
 import { state } from "./core/state.js";
 import { displayName } from "./logic/format.js";
 import { moveInOrder, movedText, orderToApply, sortByPos, withOrder } from "./logic/order.js";
-import { dropKind, pastSlop, railSlot, stepTarget } from "./logic/rail.js";
+import { dropKind, pastSlop, railSection, railSlot, stepTarget } from "./logic/rail.js";
 import { route } from "./logic/shell.js";
 import { SendLatest } from "./logic/sync.js";
 import { refreshHome } from "./home.js";
-import { changeGroup, loadGroups, loadPeers, renderRail } from "./rail.js";
+import { changeGroup, loadFolders, loadGroups, loadPeers, placeInFolder, renderRail } from "./rail.js";
 import { loadConvs, renderAgentConvs, renderConvList } from "./sidebar.js";
 
 /// 다시 그리기 전 초점이 그 안의 항목(`data-drag`)에 있었으면 다시 그린 같은 항목(같은 자리의 링크 · ⋯ · ☆)에 되돌린다 — 타일을 누르면 레일이
@@ -36,6 +36,7 @@ export function dragInfo(node) {
 export function orderOf(kind) {
   if (kind === "peer") return state.peers.map((p) => p.id);
   if (kind === "group") return state.groups.map((g) => g.id);
+  if (kind === "rail_folder") return state.railFolders.map((f) => f.id);
   return sortByPos(state.convs).map((c) => c.id);
 }
 
@@ -48,7 +49,7 @@ export function orderSave(kind) {
   const o = { last: null, stamp: 0 };
   o.sender = new SendLatest(async (ids) => {
     try {
-      await api("PUT", "/api/order", { kind: { peer: "peers", group: "groups", conv: "conversations" }[kind], ids });
+      await api("PUT", "/api/order", { kind: { peer: "peers", group: "groups", conv: "conversations", rail_folder: "rail_folders" }[kind], ids });
     } catch (e) {
       $("status_msg").textContent = "자리 저장 실패: " + e.message;
       if (o.last === ids) o.last = null; // 서버 값으로 되돌린다
@@ -56,6 +57,7 @@ export function orderSave(kind) {
     o.stamp++;
     if (kind === "peer") await loadPeers();
     else if (kind === "group") await loadGroups();
+    else if (kind === "rail_folder") await loadFolders();
     else await loadConvs();
   });
   orderSaves[kind] = o;
@@ -81,6 +83,7 @@ export function moveItem(kind, id, target, after) {
   const order = moveInOrder(orderOf(kind), id, target, after);
   if (kind === "peer") state.peers = sortByPos(withOrder(state.peers, order));
   else if (kind === "group") state.groups = sortByPos(withOrder(state.groups, order));
+  else if (kind === "rail_folder") state.railFolders = sortByPos(withOrder(state.railFolders, order));
   else state.convs = withOrder(state.convs, order);
   renderRail();
   renderConvList();
@@ -170,7 +173,9 @@ export function tileGrab(ev) {
   const sy = ev.clientY;
   const box = tile.getBoundingClientRect();
   const across = getComputedStyle($("rail")).flexDirection === "row"; // 좁은 화면 = 가로 레일
-  const same = [...$("rail").querySelectorAll(`[data-drag="${d.kind}"]`)];
+  // 같은 종류 · 같은 절(폴더 안이면 그 폴더, 밖이면 밖)의 타일 사이에서만 자리를 옮긴다.
+  const same = [...$("rail").querySelectorAll(`[data-drag="${d.kind}"]`)].filter((n) => (n.dataset.section ?? null) === d.section);
+  const into = d.kind === "peer" || d.kind === "group"; // 상대 · 그룹 타일은 폴더 타일 위에 놓으면 그 폴더에 넣는다
   let ghost = null;
   let drop = null;
   let done = false;
@@ -187,6 +192,13 @@ export function tileGrab(ev) {
     ghost.style.transform = `translate(${e.clientX - (sx - box.left)}px, ${e.clientY - (sy - box.top)}px)`;
     clearDrop();
     drop = null;
+    const folder = into ? document.elementFromPoint(e.clientX, e.clientY)?.closest?.('[data-drag="rail_folder"]') : null;
+    // 자기 폴더 머리 위는 넣기가 아니다(이미 그 안) — 폴더 안 맨 위로 옮기려다 머리에 닿아도 자리 옮기기로.
+    if (folder && railSection(Number(folder.dataset.id)) !== d.section) {
+      folder.classList.add("drop-into");
+      drop = { folder: Number(folder.dataset.id) };
+      return;
+    }
     // 놓을 자리 = 레일 안이면 가장 가까운 같은 묶음 타일(타일 사이 틈 · 아래 이름 · 양 끝 밖에 놓아도 된다, `railSlot`).
     const rail = $("rail").getBoundingClientRect();
     if (across ? e.clientY < rail.top || e.clientY > rail.bottom : e.clientX < rail.left || e.clientX > rail.right) return;
@@ -218,7 +230,8 @@ export function tileGrab(ev) {
     };
     tile.addEventListener("click", eat, { capture: true, once: true });
     setTimeout(() => tile.removeEventListener("click", eat, { capture: true }), 0);
-    if (e.type === "pointerup" && drop) moveItem(d.kind, d.id, drop.t.id, drop.after);
+    if (e.type === "pointerup" && drop?.folder != null) placeInFolder(d.kind, d.id, drop.folder);
+    else if (e.type === "pointerup" && drop) moveItem(d.kind, d.id, drop.t.id, drop.after);
     else renderRail(); // 끄는 동안 미룬 다시 그리기
   };
   tile.addEventListener("pointermove", move);
@@ -248,7 +261,7 @@ export function dragSel(d) {
 /// 같은 묶음(보이는 순서)에서 한 칸 옮기기(`dir` -1 = 위) — Alt + ↑ / ↓ · 타일 메뉴 공용. 초점은 다시 그린 그 항목에(`keepFocus`), 바뀐 자리를 읽어 준다.
 export function stepMove(d, dir) {
   const scope = d.kind === "conv" ? $("conv_sections") : $("rail");
-  const same = `[data-drag="${d.kind}"]${d.section != null ? `[data-section="${CSS.escape(d.section)}"]` : ""}`;
+  const same = `[data-drag="${d.kind}"]${d.section != null ? `[data-section="${CSS.escape(d.section)}"]` : ":not([data-section])"}`;
   const ids = () => [...scope.querySelectorAll(same)].map((n) => Number(n.dataset.id));
   const step = stepTarget(ids(), d.id, dir);
   if (!step) return;
@@ -260,6 +273,8 @@ export function stepMove(d, dir) {
       ? displayName(state.peers.find((p) => p.id === d.id) ?? {})
       : d.kind === "group"
         ? (state.groups.find((g) => g.id === d.id)?.name ?? "")
+        : d.kind === "rail_folder"
+          ? `폴더 ${state.railFolders.find((f) => f.id === d.id)?.name ?? ""}`
         : (moved?.querySelector(".room-title")?.textContent ?? "대화");
   $("order_live").textContent = movedText(name, ids().indexOf(d.id));
 }

@@ -35,7 +35,7 @@ export function markdownEl(text) {
     if (b.type === "h") box.append(el("h" + Math.min(b.level + 1, 6), {}, ...inlineEls(b.inlines)));
     else if (b.type === "p") box.append(el("p", {}, ...inlineEls(b.inlines)));
     else if (b.type === "quote") box.append(el("blockquote", {}, ...inlineEls(b.inlines)));
-    else if (b.type === "code") box.append(el("pre", {}, el("code", { text: b.text })));
+    else if (b.type === "code") box.append(el("pre", {}, el("code", { text: b.text, "data-lang": b.lang })));
     else if (b.type === "ul" || b.type === "ol") box.append(el(b.type, { start: b.start }, ...b.items.map((it) => el("li", {}, ...inlineEls(it)))));
     else if (b.type === "table")
       box.append(
@@ -559,7 +559,10 @@ export function editTitle(on) {
 $("title_edit_btn").addEventListener("click", () => editTitle(true));
 $("title_cancel").addEventListener("click", () => editTitle(false));
 $("title_input").addEventListener("keydown", (ev) => {
-  if (ev.key === "Escape") editTitle(false);
+  if (ev.key === "Escape") {
+    ev.stopPropagation(); // 제목 고치기만 취소(파일 보기 팝업은 그대로)
+    editTitle(false);
+  }
 });
 $("title_form").addEventListener("submit", (ev) => {
   ev.preventDefault();

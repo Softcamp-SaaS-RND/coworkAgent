@@ -132,10 +132,15 @@ pub fn set_their_ok(conn: &Connection, spki: &[u8], round: &str) -> rusqlite::Re
     )? == 1)
 }
 
-/// 상대를 지운다 — 그 상대가 관람자인 공유와 그 상대 앞 공유 프레임도(그 상대가 보낸 사본은 남는다).
+/// 상대를 지운다 — 그 상대가 관람자인 공유와 그 상대 앞 공유 프레임도(그 상대가 보낸 사본은 남는다), 레일 폴더 소속도.
+/// 한 트랜잭션 — 다른 연결의 폴더 넣기가 사이에 끼어 지운 상대의 소속이 남지 않게.
 pub fn remove(conn: &Connection, id: i64) -> rusqlite::Result<bool> {
-    crate::share::forget_peer(conn, id)?;
-    Ok(conn.execute("DELETE FROM peers WHERE id = ?1", [id])? == 1)
+    let tx = crate::db::write_tx(conn)?;
+    crate::share::forget_peer(&tx, id)?;
+    crate::rail_folders::forget(&tx, "peer", id)?;
+    let gone = tx.execute("DELETE FROM peers WHERE id = ?1", [id])? == 1;
+    tx.commit()?;
+    Ok(gone)
 }
 
 /// 그룹 · model · effort 를 통째로 바꾼다(`None` = 지움). 값 검증은 [`crate::run_opts`].
@@ -154,10 +159,14 @@ pub fn set_meta(
 
 /// [`remove`] 를 키로(상대의 삭제 통지).
 pub fn remove_spki(conn: &Connection, spki: &[u8]) -> rusqlite::Result<bool> {
-    if let Some(p) = by_spki(conn, spki)? {
-        crate::share::forget_peer(conn, p.id)?;
+    let tx = crate::db::write_tx(conn)?;
+    if let Some(p) = by_spki(&tx, spki)? {
+        crate::share::forget_peer(&tx, p.id)?;
+        crate::rail_folders::forget(&tx, "peer", p.id)?;
     }
-    Ok(conn.execute("DELETE FROM peers WHERE spki = ?1", [spki])? == 1)
+    let gone = tx.execute("DELETE FROM peers WHERE spki = ?1", [spki])? == 1;
+    tx.commit()?;
+    Ok(gone)
 }
 
 /// 상대 수신 주소를 바꾼다(승인 · 세대 그대로) — 페어링된 키가 다른 출처 · 포트로 `Ping` 했을 때.

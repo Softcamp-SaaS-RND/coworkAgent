@@ -21,6 +21,7 @@ fn tools(shell: bool) -> Vec<String> {
         icon: String::new(),
         engine: "claude".into(),
         skip_git: true,
+        browse: false,
     };
     let args = claude_args(&agent, &Session::New(an_agent::chat::new_uuid()), "haiku", "low");
     let out = run_process(&find_claude(), &args, &work, "ok 라고만 답해.", Duration::from_secs(300)).unwrap();

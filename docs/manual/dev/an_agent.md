@@ -198,3 +198,12 @@ let (conv, msg) = chat.send(peer_id, "review", None, "이 폴더 구조 설명�
 - 원격 텍스트 · 에이전트 이름을 명령 인자 · 셸에 넣지 않는다(표준 입력만). 자동 테스트에서 실제 `claude -p` 를 부르지 않는다
   (사용자 구독 사용량).
 - `Chat::db()` 잠금을 await 너머로 쥐지 않는다.
+
+## 에이전트 폴더 보기(#1z-24 — `chat/files.rs`)
+
+- `Chat::conv_files(conv_id, path) -> Listing` · `Chat::conv_file(conv_id, path) -> FileBody{size, bytes}`(async, 오류 `an_core::browse::BrowseError`).
+  받은 대화(`dir = in`) = 내 에이전트 폴더를 바로(옵션 무관), 보낸 대화 = 먼저 `knows_files`(거짓이면 `OldPeer` — 보내지 않음) → `Request::Files` 페이지 · `Request::FileRead` 조각을 차례로 — 상대 PC 폴더 요청은 이 PC 전체에서 한 번에 하나(`remote_gate` — 여러 파일을 한꺼번에 열어도 상대의 IP 당 동시 연결 한도 4 를 넘지 않게).
+  공유 사본 = `Off`. 보는 쪽도 상대 값을 믿지 않는다 — 이름 형식(구분자 · 제어 · 서식 문자 없음 · 255자) · 1,000개 · 페이지 64 · 빈 페이지면 멈춤 · 크기 1 MiB · 조각 수 32 · 위치 연속 · 크기 / 수정 시각 같음 · 끝 길이 = 크기.
+- 받는 쪽(`inbound_files` · `inbound_file_read`) — 그 상대와의 대화가 있으면 그 대화(받은 대화 · 열림)의 에이전트, 없으면(세션 생성 뒤 첫 글 전) 요청의 `agent`, 그 에이전트 `browse` 가 켜졌을 때만, 아니면 `files_off`(보낸 대화 · 공유 사본 · 닫힘도). 나간 · 지운 대화는 `handle` 의 `left`. 거절은 상대에게 고정 코드만, 원인은 info 로그,
+  열람은 `info` 로그 한 줄(목록 페이지마다 · 파일 `offset = 0` — 상대 · 에이전트 · 상대 경로, 본문 없음). 첫 조각이 아닌 `FileRead` 는 앞 조각 `size` · `mtime` 이 있어야 한다(없으면 `changed` — 기록되는 첫 조각을 건너뛰지 못하게). 두 요청은 웹UI 변경 신호(`PeerEvent::Changed`)를 내지 않는다.
+

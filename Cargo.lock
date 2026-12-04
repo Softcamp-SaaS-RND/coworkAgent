@@ -10,7 +10,7 @@ checksum = "320119579fcad9c21884f5c4861d16174d0e06250625266f50fe6898340abefa"
 
 [[package]]
 name = "an-agent"
-version = "1.4.8"
+version = "1.4.10"
 dependencies = [
  "an-core",
  "an-net",
@@ -25,7 +25,7 @@ dependencies = [
 
 [[package]]
 name = "an-core"
-version = "1.4.8"
+version = "1.4.10"
 dependencies = [
  "dirs",
  "log",
@@ -35,9 +35,10 @@ dependencies = [
 
 [[package]]
 name = "an-net"
-version = "1.4.8"
+version = "1.4.10"
 dependencies = [
  "an-core",
+ "base64",
  "log",
  "ring",
  "rustls",
@@ -276,7 +277,7 @@ dependencies = [
 
 [[package]]
 name = "coworkagent-app"
-version = "1.4.8"
+version = "1.4.10"
 dependencies = [
  "an-agent",
  "an-core",
@@ -287,10 +288,12 @@ dependencies = [
  "getrandom 0.4.3",
  "libc",
  "log",
+ "ring",
  "serde",
  "serde_json",
  "tao",
  "tokio",
+ "tokio-rustls",
  "tray-icon",
  "ureq",
  "windows-sys 0.61.2",

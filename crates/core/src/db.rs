@@ -2,7 +2,7 @@ use rusqlite::OptionalExtension;
 pub use rusqlite::{Connection, Error};
 use std::path::Path;
 
-pub const SCHEMA_VERSION: i64 = 32;
+pub const SCHEMA_VERSION: i64 = 34;
 
 /// DB 오류를 `io::Error` 로 — 상위 크레이트가 `map_err(db_err)` 로 쓴다(`Error` 는 rusqlite 것이라 `From` 을 구현할 수 없다).
 pub fn db_err(e: Error) -> std::io::Error {
@@ -761,6 +761,35 @@ pub fn open(path: &Path) -> rusqlite::Result<Connection> {
         }
         tx.execute_batch("PRAGMA user_version = 32;")?;
         tx.commit()?;
+    }
+    // 33: 에이전트 폴더 보기 허용 — 있던 에이전트는 끔.
+    if v < 33 {
+        let tx = conn.unchecked_transaction()?;
+        if !has_column(&tx, "agents", "browse")? {
+            tx.execute_batch("ALTER TABLE agents ADD COLUMN browse INTEGER NOT NULL DEFAULT 0;")?;
+        }
+        tx.execute_batch("PRAGMA user_version = 33;")?;
+        tx.commit()?;
+    }
+    // 34: 레일 폴더 — 상대 · 그룹 타일 보기 묶음(이 PC 에만). 한 타일 한 폴더 = 소속 표의 키.
+    if v < 34 {
+        conn.execute_batch(
+            "BEGIN;
+             CREATE TABLE IF NOT EXISTS rail_folders (
+                 id INTEGER PRIMARY KEY AUTOINCREMENT,
+                 name TEXT NOT NULL UNIQUE,
+                 pos INTEGER NOT NULL DEFAULT 0,
+                 open INTEGER NOT NULL DEFAULT 1
+             );
+             CREATE TABLE IF NOT EXISTS rail_folder_items (
+                 kind TEXT NOT NULL,
+                 item_id INTEGER NOT NULL,
+                 folder_id INTEGER NOT NULL,
+                 PRIMARY KEY (kind, item_id)
+             );
+             PRAGMA user_version = 34;
+             COMMIT;",
+        )?;
     }
     Ok(conn)
 }

@@ -1,0 +1,2 @@
+# 외부 라이브러리는 원본 바이트 그대로(줄 끝 변환 없음 — 시험이 SHA-256 을 대조한다)
+crates/app/web/vendor/*.js -text

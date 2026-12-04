@@ -12,7 +12,7 @@ import { openConversation } from "./conv.js";
 import { loadRuns } from "./detail.js";
 import { refreshHome } from "./home.js";
 import { loadPeerMessages } from "./peers.js";
-import { loadGroups, loadPeers, pickRail } from "./rail.js";
+import { loadFolders, loadGroups, loadPeers, pickRail } from "./rail.js";
 import { REQ_BOARD, loadRequests } from "./requests.js";
 import { go, showMe } from "./shell.js";
 import { loadConvs, loadCounts, setFolded } from "./sidebar.js";
@@ -28,6 +28,8 @@ export async function refreshOnce(only) {
   const want = (k) => !only || only.has(k);
   if (want("peers")) await loadPeers();
   if (want("groups")) await loadGroups();
+  // 레일 폴더 — 상대 · 그룹이 지워지면 소속이 빠진다(폴더 목록 응답의 `items`).
+  if (want("peers") || want("groups")) await loadFolders();
   if (want("convs")) await loadConvs();
   const r = route(location.hash);
   if (state.current && r.view === "conversation" && want("current")) await openConversation(state.current);

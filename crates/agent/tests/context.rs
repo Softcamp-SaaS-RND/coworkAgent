@@ -316,7 +316,8 @@ fn old_pong_has_no_context() {
             ctx: false,
             share: false,
             leave: false,
-            clear: false
+            clear: false,
+            files: false
         }
     );
     // 0.4.0 이 보낸 답 — 크기 없음.

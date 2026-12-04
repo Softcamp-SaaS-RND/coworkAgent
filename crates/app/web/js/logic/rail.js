@@ -124,3 +124,46 @@ export const RAIL_W = { normal: 72, small: 168, split: 120, min: 64, max: 240 };
 export function railSize(w) {
   return w >= RAIL_W.split ? "small" : "normal";
 }
+
+/// 레일 폴더 — 타일(종류 · id)이 든 폴더 id(없으면 `null`).
+export function folderOf(folders, kind, id) {
+  return folders.find((f) => f.items.some((i) => i.kind === kind && i.id === id))?.id ?? null;
+}
+
+/// 레일 폴더로 타일 나누기 — `outside` = 폴더에 들지 않은 상대 · 그룹(받은 순서 그대로), `inside` = 폴더 id → 안 타일(상대 먼저 · 그룹 뒤, 각자 받은 순서).
+export function splitByFolder(folders, peers, groups) {
+  const inside = new Map(folders.map((f) => [f.id, { peers: [], groups: [] }]));
+  const outside = { peers: [], groups: [] };
+  for (const p of peers) {
+    const f = folderOf(folders, "peer", p.id);
+    (f != null ? inside.get(f).peers : outside.peers).push(p);
+  }
+  for (const g of groups) {
+    const f = folderOf(folders, "group", g.id);
+    (f != null ? inside.get(f).groups : outside.groups).push(g);
+  }
+  return { outside, inside };
+}
+
+/// 폴더 배지 — 안 타일 안 읽음 합(상대 = `peerUnread` 의 그 상대 값, 그룹 = `groupUnread`).
+export function folderUnread(part, peerUnread, convs) {
+  return part.peers.reduce((n, p) => n + (peerUnread.get(p.id) ?? 0), 0) + part.groups.reduce((n, g) => n + groupUnread(convs, g), 0);
+}
+
+/// 고른 타일(상대 · 그룹)이 이 폴더 안인가 — 접힌 폴더 타일에 고름 표시.
+export function folderPicked(part, railPeer, railGroup) {
+  return part.peers.some((p) => p.id === railPeer) || part.groups.some((g) => g.id === railGroup);
+}
+
+/// 폴더 이름 미리 거르기(서버가 정본) — 앞뒤 공백 뺀 1 ~ 40자 · 같은 이름 없음(`except` = 이름 바꾸는 그 폴더 id). 맞으면 `null`.
+export function folderNameError(name, folders, except = null) {
+  const n = (name ?? "").trim();
+  if (!n || [...n].length > 40) return "폴더 이름은 1 ~ 40자";
+  if (folders.some((f) => f.name === n && f.id !== except)) return "같은 이름의 폴더가 있습니다";
+  return null;
+}
+
+/// 레일 타일의 절 — 폴더 안이면 `folder:{id}`(끌기 · 한 칸 옮기기가 같은 절 안에서만), 아니면 `null`.
+export function railSection(folderId) {
+  return folderId == null ? null : `folder:${folderId}`;
+}

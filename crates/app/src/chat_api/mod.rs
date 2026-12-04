@@ -6,8 +6,10 @@ mod message;
 mod run;
 mod activity;
 mod tx;
+mod files;
 
 use agent::*;
+use files::*;
 use conversation::*;
 use message::*;
 use run::*;
@@ -127,6 +129,8 @@ pub fn routes(chat: Arc<Chat>) -> Router {
             axum::routing::post(read_conversation),
         )
         .route("/api/conversations/{id}/info", get(conversation_info))
+        .route("/api/conversations/{id}/files", get(conversation_files))
+        .route("/api/conversations/{id}/file", get(conversation_file))
         .route(
             "/api/conversations/{id}/messages",
             get(list_messages).post(continue_conversation),
@@ -155,7 +159,8 @@ pub fn routes(chat: Arc<Chat>) -> Router {
             axum::routing::post(leave_conversation),
         )
         .with_state(chat.clone())
-        .merge(crate::groups_api::routes(chat))
+        .merge(crate::groups_api::routes(chat.clone()))
+        .merge(crate::rail_folders_api::routes(chat))
 }
 
 fn fail(e: io::Error) -> Response {

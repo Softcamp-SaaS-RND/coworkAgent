@@ -46,6 +46,9 @@
 
     <nav id="rail" aria-label="PC 전환">
       <button type="button" id="rail_me" class="rail-btn me" aria-label="나">나</button>
+      <div id="rail_folders" class="rail-folders" aria-label="폴더"></div>
+      <button type="button" id="rail_folder_add" class="rail-btn add add-text" title="새 폴더"><span class="ico ico-folder lead" aria-hidden="true"></span>폴더</button>
+      <hr id="rail_folder_sep" class="rail-sep">
       <div id="rail_pcs"></div>
       <button type="button" id="rail_add" class="rail-btn add add-text" title="초대 수락"><span class="ico ico-user-plus lead" aria-hidden="true"></span>사용자</button>
       <hr id="rail_sep" class="rail-sep" hidden>
@@ -378,6 +381,8 @@
                     <input id="agent_folder" required placeholder="D:\work\project">
                     <span class="label"><span class="ico ico-grid lead" aria-hidden="true"></span>아이콘</span>
                     <span id="agent_icons" class="icon-pick" role="group" aria-label="아이콘"></span>
+                    <span class="label"><span class="ico ico-eye lead" aria-hidden="true"></span>폴더 보기</span>
+                    <span class="check-stack"><label class="check-line"><input type="checkbox" id="agent_browse" role="switch"><span>폴더 보기 허용</span></label><span class="hint">켜면 상대가 이 에이전트 작업 폴더의 파일을 읽을 수 있습니다 — .git · 비밀 의심 파일 제외</span></span>
                     <div class="engine-blocks">
                       <fieldset id="agent_claude_opts" class="engine-block">
                         <legend><span class="ico ico-gear lead" aria-hidden="true"></span>Claude Code 옵션</legend>
@@ -537,6 +542,10 @@
           <h3><span class="ico ico-info lead" aria-hidden="true"></span>대화 정보</h3>
           <dl id="info_rows" class="info"></dl>
         </section>
+        <section id="detail_files_sec" class="detail-sec" hidden>
+          <h3 class="files-head"><button type="button" id="detail_files_toggle" class="sec-toggle" aria-expanded="false" aria-controls="detail_files"><span class="ico ico-folder lead" aria-hidden="true"></span>에이전트 폴더</button><button type="button" id="detail_files_refresh" class="icon-btn" title="새로 고침" aria-label="폴더 새로 고침" hidden><span class="ico ico-refresh" aria-hidden="true"></span></button></h3>
+          <ul id="detail_files" class="file-tree" hidden></ul>
+        </section>
         <section id="detail_share_sec" class="detail-sec" hidden>
           <h3><span class="ico ico-eye lead" aria-hidden="true"></span>관람자 <span id="detail_share_n" class="count"></span></h3>
           <p id="detail_share_note" class="hint" hidden></p>
@@ -558,8 +567,10 @@
       </div>
     </aside>
   </div>
+  <div id="viewers"></div>
   <div id="float" class="popover float" hidden></div>
   <p id="order_live" class="sr-only" aria-live="polite"></p>
+  <script src="/vendor/highlight-11.11.1.min.js"></script>
   <script src="/js/app.js" type="module"></script>
 </body>
 </html>

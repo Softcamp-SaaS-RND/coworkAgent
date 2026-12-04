@@ -26,6 +26,8 @@ pub enum Order {
     Peers,
     Groups,
     Conversations,
+    /// 레일 폴더([`crate::rail_folders`]).
+    RailFolders,
 }
 
 impl Order {
@@ -34,6 +36,7 @@ impl Order {
             "peers" => Order::Peers,
             "groups" => Order::Groups,
             "conversations" => Order::Conversations,
+            "rail_folders" => Order::RailFolders,
             _ => return None,
         })
     }
@@ -43,6 +46,7 @@ impl Order {
             Order::Peers => "peers",
             Order::Groups => "groups",
             Order::Conversations => "conversations",
+            Order::RailFolders => "rail_folders",
         }
     }
 }
@@ -148,6 +152,7 @@ pub fn set_color(conn: &Connection, id: i64, color: &str) -> rusqlite::Result<bo
 pub fn remove(conn: &Connection, id: i64) -> rusqlite::Result<bool> {
     let tx = crate::db::write_tx(conn)?;
     tx.execute("DELETE FROM group_convs WHERE group_id = ?1", [id])?;
+    crate::rail_folders::forget(&tx, "group", id)?;
     let gone = tx.execute("DELETE FROM groups WHERE id = ?1", [id])? == 1;
     tx.commit()?;
     Ok(gone)

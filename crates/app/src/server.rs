@@ -105,6 +105,7 @@ pub fn router_control(
         .route("/fonts/{file}", get(font))
         .route("/agent-icons/{file}", get(agent_icon))
         .route("/tile-icons/{file}", get(tile_icon))
+        .route("/vendor/{file}", get(vendor))
         .route("/api/status", get(api_status))
         .route("/api/debug", get(api_debug))
         .route("/api/debug/log", get(api_debug_log))
@@ -114,7 +115,7 @@ pub fn router_control(
         .layer(middleware::from_fn_with_state(state, guard))
 }
 
-/// 토큰 없이 주는 정적 자산(실행 파일에 박힌 상수 — 비밀 없음). `/fonts/` 는 `FONTS`, `/agent-icons/` 는 `AGENT_ICONS`, `/tile-icons/` 는 `TILE_ICON_FILES`, `/js/` 는 `SCRIPTS` 의 이름과 정확히 같을 때만.
+/// 토큰 없이 주는 정적 자산(실행 파일에 박힌 상수 — 비밀 없음). `/fonts/` 는 `FONTS`, `/agent-icons/` 는 `AGENT_ICONS`, `/tile-icons/` 는 `TILE_ICON_FILES`, `/vendor/` 는 `VENDOR`, `/js/` 는 `SCRIPTS` 의 이름과 정확히 같을 때만.
 const PUBLIC: [&str; 3] = ["/", "/app.css", "/favicon.ico"];
 
 /// 화면 모듈 — `/js/<이름>`(진입 `app.js` · `core/` · 도메인 · `settings/` · DOM 없는 `logic/`). `web/js/` 의 파일과 같아야 한다(시험 `web_assets`).
@@ -129,6 +130,7 @@ pub const SCRIPTS: &[(&str, &str)] = &[
     ("shell.js", include_str!("../web/js/shell.js")),
     ("events.js", include_str!("../web/js/events.js")),
     ("rail.js", include_str!("../web/js/rail.js")),
+    ("folders.js", include_str!("../web/js/folders.js")),
     ("tiles.js", include_str!("../web/js/tiles.js")),
     ("sidebar.js", include_str!("../web/js/sidebar.js")),
     ("home.js", include_str!("../web/js/home.js")),
@@ -136,6 +138,8 @@ pub const SCRIPTS: &[(&str, &str)] = &[
     ("conv-menu.js", include_str!("../web/js/conv-menu.js")),
     ("composer.js", include_str!("../web/js/composer.js")),
     ("detail.js", include_str!("../web/js/detail.js")),
+    ("files.js", include_str!("../web/js/files.js")),
+    ("viewer.js", include_str!("../web/js/viewer.js")),
     ("activity.js", include_str!("../web/js/activity.js")),
     ("requests.js", include_str!("../web/js/requests.js")),
     ("agents.js", include_str!("../web/js/agents.js")),
@@ -167,6 +171,17 @@ pub const SCRIPTS: &[(&str, &str)] = &[
     ("logic/shell.js", include_str!("../web/js/logic/shell.js")),
     ("logic/sync.js", include_str!("../web/js/logic/sync.js")),
     ("logic/search.js", include_str!("../web/js/logic/search.js")),
+    ("logic/viewer.js", include_str!("../web/js/logic/viewer.js")),
+];
+
+/// 외부 라이브러리 — 파일 보기 하이라이트(highlight.js common 묶음, BSD-3-Clause, 수정 없이)와 그 고지. 이름에 판을 넣는다(1년 캐시).
+pub const VENDOR: [(&str, &str, &[u8]); 2] = [
+    (
+        "highlight-11.11.1.min.js",
+        "text/javascript; charset=utf-8",
+        include_bytes!("../web/vendor/highlight-11.11.1.min.js"),
+    ),
+    ("NOTICE.txt", "text/plain; charset=utf-8", include_bytes!("../web/vendor/NOTICE.txt")),
 ];
 
 /// 에이전트 아이콘 — AI 캐릭터(생성 이미지 128px PNG)와 그 출처 고지. 이름 = `an_core::agents::ICONS` 열쇠 + `.png`(시험 `web_assets`).
@@ -246,6 +261,9 @@ fn is_public(path: &str) -> bool {
         || path
             .strip_prefix("/tile-icons/")
             .is_some_and(|f| TILE_ICON_FILES.iter().any(|(name, ..)| *name == f))
+        || path
+            .strip_prefix("/vendor/")
+            .is_some_and(|f| VENDOR.iter().any(|(name, ..)| *name == f))
         || path
             .strip_prefix("/js/")
             .is_some_and(|f| SCRIPTS.iter().any(|(name, _)| *name == f))
@@ -365,6 +383,10 @@ async fn agent_icon(Path(file): Path<String>) -> Response {
 
 async fn tile_icon(Path(file): Path<String>) -> Response {
     asset(&TILE_ICON_FILES, &file)
+}
+
+async fn vendor(Path(file): Path<String>) -> Response {
+    asset(&VENDOR, &file)
 }
 
 /// 실행 파일에 박힌 자산 표에서 이름이 정확히 같은 것 — 1년 캐시(파일을 바꾸면 이름도 바꾼다).

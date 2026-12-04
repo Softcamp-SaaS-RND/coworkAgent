@@ -589,7 +589,6 @@ button.drag-handle:active { cursor: grabbing; }
 .info-cmd code { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; padding: 0 var(--sp-1); background: var(--subtle); border-radius: var(--radius); }
 .info-cmd button { flex: none; }
 .info .info-hint { grid-column: 1 / -1; margin: 0; font-size: var(--fs-xs); color: var(--faint); text-align: left; }
-.req-more { list-style: none; padding: var(--sp-1) 0; }
 .saved-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-2); }
 .saved-list a { display: flex; flex-direction: column; gap: var(--sp-1); padding: var(--sp-2) 0; border-bottom: 1px solid var(--border); color: var(--text); text-decoration: none; }
 .saved-list a:hover { color: var(--accent); }
@@ -930,6 +929,7 @@ details { margin: var(--sp-2) 0; }
 .ico-clock { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0'/%3E%3Cpath d='M12 7v5l3 2'/%3E%3C/svg%3E"); }
 .ico-folder { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'/%3E%3C/svg%3E"); }
 .ico-terminal { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 17l6-5-6-5'/%3E%3Cpath d='M12 19h8'/%3E%3C/svg%3E"); }
+.ico-pin { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 17v5'/%3E%3Cpath d='M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z'/%3E%3C/svg%3E"); }
 .ico-copy { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M11 9h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2z'/%3E%3Cpath d='M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1'/%3E%3C/svg%3E"); }
 .ico-eye { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z'/%3E%3Cpath d='M9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0'/%3E%3C/svg%3E"); }
 .ico-code { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M16 18l6-6-6-6'/%3E%3Cpath d='M8 6l-6 6 6 6'/%3E%3C/svg%3E"); }
@@ -1161,3 +1161,63 @@ details { margin: var(--sp-2) 0; }
 .tile-shape.tinted.peer-3 { background: var(--peer-3); }
 .tile-shape.tinted.peer-4 { background: var(--peer-4); }
 .tile-shape.tinted.peer-5 { background: var(--peer-5); }
+
+/* 세부정보 '에이전트 폴더' — 트리(폴더 · 파일 줄 단추) */
+.files-head { display: flex; align-items: center; justify-content: space-between; }
+.sec-toggle { display: inline-flex; align-items: center; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.sec-toggle[aria-expanded="true"] { color: var(--text); }
+.file-tree { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.file-row { display: flex; align-items: center; gap: var(--sp-2); width: 100%; padding: var(--sp-1) var(--sp-2); border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--text); font-size: var(--fs-sm); text-align: left; cursor: pointer; }
+.file-row:hover { background: var(--surface-2); }
+.file-row .ico { color: var(--faint); }
+.file-row.dir .ico { color: var(--muted); }
+.file-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.file-size { font-family: var(--mono); font-size: var(--fs-xs); color: var(--faint); }
+.files-err { color: var(--muted); }
+
+/* 파일 보기 팝업 — 웹UI 안 떠 있는 창(여러 개 · 끌기 · 고정핀), 쌓임은 viewer.js 가 z-index 로 */
+#viewers { position: fixed; inset: 0; pointer-events: none; z-index: 20; }
+.viewer { position: fixed; pointer-events: auto; display: flex; flex-direction: column; padding-bottom: var(--sp-3); width: min(720px, calc(100vw - 32px)); height: min(560px, calc(100vh - 32px)); min-width: 320px; min-height: 200px; resize: both; overflow: hidden; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius-lg); box-shadow: var(--shadow); }
+.viewer.pinned { border-color: var(--accent); }
+.viewer-head { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-1) var(--sp-2) var(--sp-1) var(--sp-3); border-bottom: 1px solid var(--border); background: var(--subtle); cursor: move; user-select: none; touch-action: none; }
+.viewer-head > .ico { color: var(--faint); }
+.viewer-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: var(--fw-medium); }
+.viewer-head button { cursor: pointer; }
+.viewer-body { flex: 1; min-height: 0; overflow: auto; padding: var(--sp-3); }
+.viewer-body:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.viewer-code { margin: 0; font-family: var(--mono); font-size: var(--fs-sm); line-height: var(--lh-tight); white-space: pre; tab-size: 4; }
+.viewer-html { width: 100%; height: 100%; min-height: 320px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.viewer-body .md { max-width: none; }
+
+/* 문법 하이라이트(highlight.js 클래스) — 색은 토큰만(라이트 · 다크) */
+.hljs-keyword, .hljs-selector-tag, .hljs-built_in, .hljs-type, .hljs-doctag { color: var(--accent); }
+.hljs-string, .hljs-regexp, .hljs-addition, .hljs-selector-attr, .hljs-template-tag { color: var(--ok); }
+.hljs-comment, .hljs-quote, .hljs-meta { color: var(--faint); font-style: italic; }
+.hljs-number, .hljs-literal, .hljs-symbol, .hljs-bullet, .hljs-link { color: var(--run); }
+.hljs-title, .hljs-section, .hljs-name, .hljs-selector-id, .hljs-selector-class { color: var(--text); font-weight: var(--fw-bold); }
+.hljs-attr, .hljs-attribute, .hljs-variable, .hljs-params, .hljs-property, .hljs-template-variable { color: var(--muted); }
+.hljs-deletion { color: var(--danger); }
+.hljs-emphasis { font-style: italic; }
+.hljs-strong { font-weight: var(--fw-bold); }
+.check-stack { display: flex; flex-direction: column; gap: var(--sp-1); }
+
+/* 레일 폴더 — 폴더 타일(폴더 그림 · 이름, 펼침 / 접힘) · 펼친 안 타일(크게 = 옅은 바탕 상자, 작게 = 한 단 들여쓰기) */
+.rail-folders { display: flex; flex-direction: column; align-items: center; gap: var(--sp-6); }
+.rail-folders:empty { display: none; }
+.rail-folder { display: flex; flex-direction: column; align-items: center; gap: var(--sp-6); }
+.rail-btn.folder { background: transparent; }
+.rail-btn.folder .folder-shape { background: transparent; color: var(--rail-text); border: 1px solid var(--rail-text); }
+.rail-btn.folder[aria-expanded="true"] .folder-shape { color: var(--on-dark); border-color: var(--on-dark); }
+.rail-btn.folder.picked { outline: 2px solid var(--accent); outline-offset: 2px; }
+.rail-folder-body { display: flex; flex-direction: column; align-items: center; gap: var(--sp-6); padding: var(--sp-3) var(--sp-2) var(--sp-6); border-radius: var(--radius-lg); background: var(--rail-2); }
+.rail-folder-empty { color: var(--rail-text); font-size: var(--fs-xs); }
+@media (min-width: 721px) {
+  #app.tile-small .rail-folders, #app.tile-small .rail-folder { align-items: flex-start; gap: var(--sp-3); }
+  #app.tile-small .rail-folder-body { align-items: flex-start; gap: var(--sp-3); padding: 0 0 0 var(--sp-4); background: transparent; }
+  #app.tile-small .rail-folder-body .rail-btn .tile-name { width: calc(var(--rail-w-small) - 64px - var(--sp-4)); } /* 들여쓴 만큼 이름 폭을 줄여 레일 밖으로 넘치지 않게 */
+}
+/* 좁은 화면 = 가로 레일 — 폴더 묶음 · 폴더 · 펼친 안 타일도 가로로 */
+@media (max-width: 720px) {
+  .rail-folders, .rail-folder, .rail-folder-body { flex-direction: row; }
+}
+

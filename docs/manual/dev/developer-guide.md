@@ -252,7 +252,7 @@ PC 사이는 앱끼리 직접 통신한다.
 - **프레임** = 4바이트 big-endian 길이 + JSON(최대 64 KiB), 글 본문은 16 KiB(`MAX_TEXT`). 요청 1건에 응답 1건, 그리고 연결을 닫는다.
 - **요청**(`proto::Request`): 페어링 `Hello` · `Approve` · `Remove` · 접속 `Ping` · 대화 `Agents` · `Message` · `Reply` · `Post` ·
   `Relay` · `ReqState`(요청 상태 — #1d) · `Progress`(받는 쪽 차례 · 단계 요약) · `Status`(보낸 쪽 상태 질의) · `Edit` · `Delete`(이력 정리 — #1f) ·
-  `Context`(컨텍스트 압축 · 비우기 요청 · 결과 — #1m) · `Share` · `SharePost` · `ShareDelete` · `ShareEnd` · `ShareNotice`(공유 대화 — #1o, 8.11) · `Leave`(대화 나가기 — #1w, 8.12) · `Clear`(대화 기록 모두 지우기 — #1x, 8.12). 답 `Reply` · `Post` 는 `ctx`(그 답 세션의 창 사용량)를 싣는다. **응답**: `Hello` · `Ok` · `Pong{focus, ctx, share, leave, clear}`(`ctx` = `Context` · `share` = 공유 프레임 · `leave` = `Leave` · `clear` = `Clear` 를 앎) ·
+  `Context`(컨텍스트 압축 · 비우기 요청 · 결과 — #1m) · `Share` · `SharePost` · `ShareDelete` · `ShareEnd` · `ShareNotice`(공유 대화 — #1o, 8.11) · `Leave`(대화 나가기 — #1w, 8.12) · `Clear`(대화 기록 모두 지우기 — #1x, 8.12) · `Files` · `FileRead`(에이전트 폴더 보기 — #1z-24, 매뉴얼 an_net). 답 `Reply` · `Post` 는 `ctx`(그 답 세션의 창 사용량)를 싣는다. **응답**: `Hello` · `Ok` · `Pong{focus, ctx, share, leave, clear, files}`(`ctx` = `Context` · `share` = 공유 프레임 · `leave` = `Leave` · `clear` = `Clear` · `files` = `Files` · `FileRead` 를 앎) ·
   `Agents{names}` · `Status{state, ahead}` · `Error{code}`. 필드 정본은 [an_net](an_net.md).
 - 미페어링 상대는 `Hello` · `Approve` · `Remove` 만. 대화 요청은 페어링(`my_ok ∧ their_ok`)된 키만 처리기로 간다(SC2).
 - 수신 제한 — 연결당 3초 · 동시 32 · 출처 IP 당 4.

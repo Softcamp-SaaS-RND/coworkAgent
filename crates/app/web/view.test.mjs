@@ -138,6 +138,12 @@ import {
   peerLeaves,
   DRAG_SLOP,
   pastSlop,
+  folderOf,
+  splitByFolder,
+  folderUnread,
+  folderPicked,
+  folderNameError,
+  railSection,
 } from "./js/logic/rail.js";
 import {
   previewSections,
@@ -161,8 +167,7 @@ import {
   reqArchiveAction,
   REQ_BTN,
   REQ_STATES,
-  REQ_FOLD,
-  reqFold,
+  detailReqs,
 } from "./js/logic/request.js";
 import {
   activityRows,
@@ -451,13 +456,15 @@ test("자동 왕복 — 누구의 에이전트인지 · 머리글 문구", () =>
   assert.equal(relayText({ ...inn, relay_blocked: true }, [{ author: "agent", mine: false }]), null, "받은 쪽이 멈춘 뒤 — 표시 없음(재개는 연 쪽)");
 });
 
-test("세부정보 요청 — 최근 3건, 더보기로 펼치고 접기로 접는다", () => {
-  const reqs = [5, 4, 3, 2, 1].map((id) => ({ id }));
-  assert.equal(REQ_FOLD, 3);
-  assert.deepEqual(reqFold(reqs, false), { shown: reqs.slice(0, 3), toggle: "더보기" });
-  assert.deepEqual(reqFold(reqs, true), { shown: reqs, toggle: "접기" });
-  assert.deepEqual(reqFold(reqs.slice(0, 3), false), { shown: reqs.slice(0, 3), toggle: null }, "3건 이하면 단추 없음");
-  assert.deepEqual(reqFold([], true), { shown: [], toggle: null });
+test("세부정보 요청 — 그 대화의 요청 글 전부(최근 글부터, 접기 없음)", () => {
+  const ms = [1, 2, 3, 4, 5, 6, 7].flatMap((id) => [
+    { id, author: "human", request: true },
+    { id: id + 100, author: "agent", request: false },
+  ]);
+  ms.push({ id: 50, author: "human", request: false });
+  assert.deepEqual(detailReqs(ms).map((m) => m.id), [7, 6, 5, 4, 3, 2, 1], "7건이면 7건 모두");
+  assert.deepEqual(detailReqs(ms.slice(0, 6)).map((m) => m.id), [3, 2, 1], "3건이면 3건");
+  assert.deepEqual(detailReqs([]), []);
 });
 
 test("타임라인 — 실행 없는 사람 글은 요청이 아니다", () => {
@@ -2940,4 +2947,35 @@ test("tile_icon — 내장 그림 열쇠 = an_core TILE_ICONS(사람 캐릭터 1
   assert.deepEqual(AGENT_COLORS, [...cb.matchAll(/"([a-z0-9-]+)"/g)].map((m) => m[1]));
   assert.equal(tileTint("white"), "tinted white", "흰색도 타일 색 — 투명 바탕(app.css)");
   assert.equal(ownTint("white"), "white");
+});
+
+test("레일 폴더 — 나누기(폴더 안 상대 먼저 · 그룹 뒤 · 받은 순서) · 원래 묶음에서 빠짐 · 배지 합 · 고름 · 이름 · 절", () => {
+  const peers = [{ id: 3 }, { id: 1 }, { id: 2 }];
+  const groups = [{ id: 20, convs: [100] }, { id: 10, convs: [101] }];
+  const folders = [
+    { id: 7, name: "서버 작업", items: [{ kind: "group", id: 10 }, { kind: "peer", id: 2 }, { kind: "peer", id: 3 }] },
+    { id: 8, name: "빈 폴더", items: [] },
+  ];
+  const { outside, inside } = splitByFolder(folders, peers, groups);
+  assert.deepEqual(outside.peers.map((p) => p.id), [1], "폴더에 든 상대는 원래 묶음에 없다");
+  assert.deepEqual(outside.groups.map((g) => g.id), [20]);
+  assert.deepEqual(inside.get(7).peers.map((p) => p.id), [3, 2], "받은(레일) 순서 그대로");
+  assert.deepEqual(inside.get(7).groups.map((g) => g.id), [10]);
+  assert.deepEqual(inside.get(8), { peers: [], groups: [] }, "빈 폴더");
+  assert.equal(folderOf(folders, "peer", 2), 7);
+  assert.equal(folderOf(folders, "group", 20), null);
+  assert.equal(folderOf(folders, "group", 2), null, "종류가 다르면 다른 타일");
+  const convs = [{ id: 101, unread: 4 }, { id: 100, unread: 1 }];
+  assert.equal(folderUnread(inside.get(7), new Map([[3, 2], [2, 5], [1, 9]]), convs), 2 + 5 + groupUnread(convs, groups[1]));
+  assert.equal(folderUnread(inside.get(8), new Map(), convs), 0);
+  assert.equal(folderPicked(inside.get(7), 2, null), true);
+  assert.equal(folderPicked(inside.get(7), null, 10), true);
+  assert.equal(folderPicked(inside.get(7), 1, 20), false);
+  assert.equal(folderNameError("  ", folders), "폴더 이름은 1 ~ 40자");
+  assert.equal(folderNameError("가".repeat(40), folders), null);
+  assert.equal(folderNameError("가".repeat(41), folders), "폴더 이름은 1 ~ 40자");
+  assert.equal(folderNameError(" 서버 작업 ", folders), "같은 이름의 폴더가 있습니다");
+  assert.equal(folderNameError("서버 작업", folders, 7), null, "이름 바꾸기 — 자기 이름");
+  assert.equal(railSection(7), "folder:7");
+  assert.equal(railSection(null), null);
 });

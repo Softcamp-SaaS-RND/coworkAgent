@@ -158,7 +158,7 @@ impl Tray {
                 Event::NewEvents(StartCause::Init | StartCause::ResumeTimeReached { .. }) => {
                     if let Some((open, guide, quit)) = &menu {
                         retry_at = None;
-                        match build(&[open, guide, quit], &tip(attention, note.as_deref()), icon(mark_of(attention))) {
+                        match build(&[open, quit, guide], &tip(attention, note.as_deref()), icon(mark_of(attention))) {
                             Ok(t) => {
                                 tray = Some(t);
                                 menu = None;

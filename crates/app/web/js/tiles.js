@@ -6,10 +6,11 @@ import { state } from "./core/state.js";
 import { railFace } from "./core/widgets.js";
 import { AGENT_COLORS } from "./logic/agent.js";
 import { TILE_ICONS, TILE_ICON_PREFIX, tileIconUrl } from "./logic/peer.js";
-import { groupNameError, stepTarget } from "./logic/rail.js";
+import { folderOf, groupNameError, railSection, stepTarget } from "./logic/rail.js";
 import { stepMove } from "./drag.js";
+import { folderMenuItems } from "./folders.js";
 import { refresh } from "./events.js";
-import { loadGroups, loadPeers, pickGroup, pickTile } from "./rail.js";
+import { loadFolders, loadGroups, loadPeers, pickGroup, pickTile } from "./rail.js";
 import { saveSettings } from "./settings/prefs.js";
 
 export const ICON_PX = 80; // 타일 40px × 2(고해상도 화면)
@@ -171,7 +172,7 @@ export function selectTile(t) {
   } else if (state.railPeer !== t.id || state.railGroup != null) pickTile(t.id);
 }
 
-/// 타일 메뉴 — "타일 편집"(이름 · 그림) · "이미지 지우기"(그림이 있을 때) · 위로 · 아래로 옮기기 · 그룹이면 "그룹 삭제"(확인 한 번 —
+/// 타일 메뉴 — "타일 편집"(이름 · 그림) · "이미지 지우기"(그림이 있을 때) · 위로 · 아래로 옮기기 · 폴더로 옮기기 ▸ · 폴더에서 빼기 · 그룹이면 "그룹 삭제"(확인 한 번 —
 /// 대화는 지우지 않는다).
 export function openTileMenu(t, anchor) {
   const now = tileNow(t);
@@ -201,22 +202,26 @@ export function openTileMenu(t, anchor) {
         });
       }),
     );
-  // 위로 · 아래로 옮기기 — Alt + ↑ / ↓ 와 같다. 맨 위 · 맨 아래면 그 항목은 꺼진다.
+  // 위로 · 아래로 옮기기 — Alt + ↑ / ↓ 와 같다(같은 종류 · 같은 절 — 폴더 안이면 그 폴더 안). 맨 위 · 맨 아래면 그 항목은 꺼진다.
   if (t.kind !== "me") {
     items.push(el("hr", { class: "menu-sep" }));
-    const order = [...$("rail").querySelectorAll(`[data-drag="${t.kind}"]`)].map((n) => Number(n.dataset.id));
+    const section = railSection(folderOf(state.railFolders, t.kind, t.id));
+    const order = [...$("rail").querySelectorAll(`[data-drag="${t.kind}"]`)]
+      .filter((n) => (n.dataset.section ?? null) === section)
+      .map((n) => Number(n.dataset.id));
     for (const [text, dir] of [
       ["위로 옮기기", -1],
       ["아래로 옮기기", 1],
     ]) {
       const b = item(dir < 0 ? "arrow-up" : "arrow-down", text, () => {
         closeFloat(false);
-        stepMove({ kind: t.kind, id: t.id, section: null }, dir);
+        stepMove({ kind: t.kind, id: t.id, section }, dir);
       });
       b.append(el("span", { class: "kbd", "aria-hidden": "true", text: dir < 0 ? "Alt + ↑" : "Alt + ↓" }));
       b.disabled = !stepTarget(order, t.id, dir);
       items.push(b);
     }
+    items.push(el("hr", { class: "menu-sep" }), ...folderMenuItems(t, anchor));
   }
   if (t.kind === "group")
     items.push(
@@ -254,6 +259,7 @@ export function groupDeleteForm(id) {
             await api("DELETE", `/api/groups/${id}`);
             const was = state.railGroup === id;
             await loadGroups();
+            await loadFolders(); // 그 그룹의 폴더 소속이 빠졌다
             if (was) pickTile(null);
             focusAfterFloat("#rail_group_add");
             return `그룹 ${g?.name ?? ""} 을 지웠습니다`;

@@ -278,7 +278,8 @@ async fn share_frames_ids_checked() {
             ctx: true,
             share: false,
             leave: false,
-            clear: false
+            clear: false,
+            files: false
         }
     );
 }

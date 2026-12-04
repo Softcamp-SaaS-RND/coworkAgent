@@ -13,6 +13,9 @@ mod execute;
 mod context;
 mod sharing;
 mod lifecycle;
+mod files;
+
+pub use files::FileBody;
 
 use crate::runner::{RunInput, RunOutput, SUMMARY_PROMPT, Session, StepSink};
 use an_core::chat::{self, Author, Conversation, Dir, Message, ReqState, State};

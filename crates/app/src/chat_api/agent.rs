@@ -24,6 +24,9 @@ pub(super) struct NewAgent {
     /// 아이콘 — `agents::ICONS` 밖이면 400, 없으면 무작위(`agents::pick_icon`).
     #[serde(default)]
     icon: Option<String>,
+    /// 폴더 보기 허용 — 없으면 끔.
+    #[serde(default)]
+    browse: bool,
 }
 
 /// `PATCH /api/agents/{id}` — 준 항목만 바꾼다. 이름은 바꾸지 않는다(대화 · 상대 PC 가 이름으로 부른다 — 주면 400).
@@ -55,6 +58,9 @@ pub(super) struct AgentPatch {
     /// 아이콘 — `agents::ICONS` 밖이면 400.
     #[serde(default)]
     icon: Option<String>,
+    /// 폴더 보기 허용 — 세대 · 세션 그대로.
+    #[serde(default)]
+    browse: Option<bool>,
 }
 
 fn icon_problem(icon: Option<&str>) -> Option<String> {
@@ -69,7 +75,7 @@ pub(super) fn agent_json(a: Agent) -> Value {
         .then(|| an_core::paths::parent_read_dir(std::path::Path::new(&a.folder)))
         .flatten()
         .map(|p| p.display().to_string());
-    json!({ "id": a.id, "name": a.name, "folder": a.folder, "prompt": a.prompt, "group": a.group, "parent_read": a.parent_read, "parent_dir": up, "shell": a.shell, "color": a.color, "icon": a.icon, "uid": a.uid, "engine": a.engine, "skip_git": a.skip_git })
+    json!({ "id": a.id, "name": a.name, "folder": a.folder, "prompt": a.prompt, "group": a.group, "parent_read": a.parent_read, "parent_dir": up, "shell": a.shell, "color": a.color, "icon": a.icon, "uid": a.uid, "engine": a.engine, "skip_git": a.skip_git, "browse": a.browse })
 }
 
 /// 폴더는 있는 절대 경로만 — 상대 경로는 앱의 현재 폴더 기준이 되어 의도와 달라진다. 데이터 루트를 품거나 네트워크 경로면 거부
@@ -128,6 +134,12 @@ pub(super) async fn add_agent(State(chat): State<Arc<Chat>>, Json(req): Json<New
                     return db_fail(e);
                 }
                 a.icon = i;
+            }
+            if req.browse {
+                if let Err(e) = agents::set_browse(&db, a.id, true) {
+                    return db_fail(e);
+                }
+                a.browse = true;
             }
             (StatusCode::CREATED, Json(agent_json(a))).into_response()
         }
@@ -195,6 +207,12 @@ pub(super) async fn update_agent(
                     return db_fail(e);
                 }
                 a.skip_git = on;
+            }
+            if let Some(on) = req.browse {
+                if let Err(e) = agents::set_browse(&db, id, on) {
+                    return db_fail(e);
+                }
+                a.browse = on;
             }
             Json(agent_json(a)).into_response()
         }

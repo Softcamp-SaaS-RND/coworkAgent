@@ -551,9 +551,8 @@ const PRESENT: &[(&str, &str, &str)] = &[
     // 1z-13 stage 4 — 메뉴 안 켜기 항목 = 앱 스위치 모양(stage4-2)
     ("app.css", r#".menu button[role="menuitemcheckbox"]::before { content: ""; position: absolute;"#, "#1z-13 stage4-2 메뉴 스위치 = 설정 화면 스위치와 같은 손잡이"),
     // 1z-15 stage 4 — 세부정보 요청 최근 3건 · 더보기, 받은 쪽 멈춘 자동 왕복은 표시 없음
-    ("view", "export const REQ_FOLD = 3;", "#1z-15 결정 13 요청 최근 3건"),
-    ("view", r#"toggle: over ? (open ? "접기" : "더보기") : null"#, "#1z-15 결정 13 · 14 더보기 · 접기"),
-    ("app", "if (reqView.conv !== conv.id) [reqView.conv, reqView.open] = [conv.id, false];", "#1z-15 결정 14 대화를 옮기면 다시 접힘"),
+    ("view", "export function detailReqs(ms) {", "#1z-24 결정 25 세부정보 요청 전부(#1z-15 결정 13 · 14 최근 3건 · 더보기 개정)"),
+    ("app.css", ".viewer { position: fixed; pointer-events: auto; display: flex; flex-direction: column; padding-bottom: var(--sp-3);", "#1z-24 결정 26 파일 보기 크기 조절 손잡이 · 스크롤바 간격"),
     ("view", "  if (conv.relay_blocked) return null;", "#1z-15 결정 12 '자동 왕복 거절 중' 표시 없음"),
     ("view", r#"export const RELAY_STOPPED = "멈춤 — 이 PC 가 멈춤(재개는 연 쪽)";"#, "#1z-15 결정 16 받은 쪽 멈춤 = 대화 정보 한 줄"),
     ("app", "convInfoRows({ ...d, relay_blocked: conv.relay_blocked }, conv.dir)", "#1z-15 결정 16 대화 정보에 멈춤 상태"),
@@ -601,11 +600,49 @@ const PRESENT: &[(&str, &str, &str)] = &[
     ("app", "window.alert(agentSavedText(a.name));", "#1z-17 결정 10 에이전트 저장 완료 창"),
     ("app", "window.alert(agentSaveFailText(a.name, e.message));", "#1z-17 결정 11 저장 실패도 창"),
     ("app", "window.confirm(agentDeleteAsk(a.name)) &&", "#1z-17 결정 10 삭제 확인 뒤 삭제"),
+    // 1z-24 — 에이전트 폴더 보기(세부정보 절 · 팝업 · 옵션 · 문구)
+    ("index.html", r#"aria-controls="detail_files"><span class="ico ico-folder lead" aria-hidden="true"></span>에이전트 폴더</button>"#, "#1z-24 결정 12 세부정보 절"),
+    ("index.html", r#"<input type="checkbox" id="agent_browse" role="switch"><span>폴더 보기 허용</span>"#, "#1z-24 결정 3 등록 옵션(기본 끔)"),
+    ("index.html", r#"<script src="/vendor/highlight-11.11.1.min.js"></script>"#, "#1z-24 결정 19 하이라이트 포함"),
+    ("view", "상대가 이 에이전트의 폴더 보기를 허용하지 않았습니다", "#1z-24 A3 허용 끔 문구"),
+    ("view", "상대 앱이 이 기능을 모르는 버전입니다", "#1z-24 A9 이전 버전 문구"),
+    ("view", "미리 볼 수 없는 파일입니다(텍스트 · 1 MiB 이하만)", "#1z-24 A5 미리 볼 수 없음"),
+    ("view", "파일이 바뀌었습니다 — 다시 열기", "#1z-24 A5 바뀜"),
+    ("app", r#"el("iframe", { class: "viewer-html", sandbox: "", title: "HTML 보기(격리)", referrerpolicy: "no-referrer" })"#, "#1z-24 결정 18 HTML 격리"),
+    ("app", "frame.srcdoc = htmlSrcdoc(text);", "#1z-24 결정 18 CSP srcdoc"),
+    // 1z-25 — 레일 폴더
+    ("index.html", r#"<button type="button" id="rail_folder_add" class="rail-btn add add-text" title="새 폴더"><span class="ico ico-folder lead" aria-hidden="true"></span>폴더</button>"#, "#1z-25 결정 6 + 폴더"),
+    ("app", r#"$("rail_me").after($("rail_folders"), $("rail_folder_add"), $("rail_folder_sep"), ...first, $("rail_sep"), ...second);"#, "#1z-25 결정 12 폴더 묶음은 늘 '나' 아래"),
+    ("app", r#".filter((n) => (n.dataset.section ?? null) === d.section);"#, "#1z-25 결정 9 끌기는 같은 절(폴더 안 · 밖)끼리"),
+    ("app", r#"if (e.type === "pointerup" && drop?.folder != null) placeInFolder(d.kind, d.id, drop.folder);"#, "#1z-25 결정 6 폴더 타일에 놓으면 넣기"),
+    ("app", r#": ":not([data-section])"}`;"#, "#1z-25 결정 9 Alt + 화살표는 폴더 밖 타일끼리"),
+    ("app", r#"item("folder", "폴더로 옮기기 ▸","#, "#1z-25 결정 6 타일 메뉴"),
+    ("app", r#"item("folder-up", "폴더에서 빼기","#, "#1z-25 결정 6 타일 메뉴"),
+    ("app", "폴더만 지웁니다. 안의 상대 · 그룹 타일은 원래 자리로 돌아갑니다.", "#1z-25 결정 6 폴더 삭제"),
+    ("app", r#"el("span", { class: "rail-folder-empty", text: "비어 있음" })"#, "#1z-25 결정 13 빈 폴더"),
+    ("app", "if (openWanted.has(f.id)) return { ...f, open: openWanted.get(f.id) };", "#1z-25 R1-1 저장 중 펼침이 새로 고침에 튀지 않음"),
+    ("app", "const sending = openWanted.get(id);", "#1z-25 R1-1 펼침 저장은 폴더마다 한 줄 · 마지막 값"),
+    ("app", r#"if (await placeInFolder(t.kind, t.id, f.id)) $("status_msg").textContent"#, "#1z-25 R1-3 실패면 성공 문구 없음"),
+    ("app", "focusTile(t, f.id);", "#1z-25 R1-4 · R2-4 넣고 뺀 뒤 초점은 그 타일(접힌 폴더면 그 폴더)"),
+    ("app", "if ((openTicks.get(f.id) ?? 0) !== (ticks.get(f.id) ?? 0) && shown.has(f.id)) return { ...f, open: shown.get(f.id) };", "#1z-25 R2-1 읽기 시작 뒤 누름은 옛 응답이 되돌리지 않음"),
+    ("app", "if (folder && railSection(Number(folder.dataset.id)) !== d.section) {", "#1z-25 R2-3 자기 폴더 머리는 넣기가 아님"),
+    ("app.css", "#app.tile-small .rail-folder-body .rail-btn .tile-name { width: calc(var(--rail-w-small) - 64px - var(--sp-4)); }", "#1z-25 R2-2 들여쓴 이름 폭"),
+    ("app.css", ".rail-folders, .rail-folder, .rail-folder-body { flex-direction: row; }", "#1z-25 R1-2 좁은 화면 가로 레일"),
+    ("tray.rs", "build(&[open, quit, guide],", "#1z-24 결정 24 트레이 메뉴 순서 열기 · 종료 · 매뉴얼"),
+    ("app", "if (!menuOpen && closeTopViewer()) return;", "#1z-24 A6 ESC 맨 위 팝업(메뉴 · 검색 · 대화상자가 먼저)"),
+    ("app", "ev.stopPropagation(); // 멘션 후보만 닫는다(파일 보기 팝업은 그대로)", "#1z-24 R1 입력 칸 Esc 가 팝업을 닫지 않음"),
+    ("app", r#""폴더 보기 허용", BROWSE_HINT"#, "#1z-24 결정 3 설정 상세 옵션"),
 ];
 
 /// 없어야 하는 문구 — (파일 키, 문구, 출처). `a+b` 는 두 파일 모두에 없어야 한다.
 #[rustfmt::skip]
 const ABSENT: &[(&str, &str, &str)] = &[
+    ("app+view", "REQ_FOLD", "#1z-24 결정 25 세부정보 요청 접기 없음"),
+    ("app+view", "더보기", "#1z-24 결정 25 세부정보 요청 접기 없음"),
+    ("index.html+app+view", "내려받기", "#1z-24 결정 5 파일 보기에 저장 · 내려받기 없음"),
+    ("index.html+app+view", "download", "#1z-24 결정 5 파일 보기에 저장 · 내려받기 없음"),
+    ("index.html+app+view", "createObjectURL", "#1z-24 결정 5 파일 보기에 저장 · 내려받기 없음"),
+    ("app", "allow-scripts", "#1z-24 결정 18 파일 보기 HTML 스크립트 허용 없음"),
     ("app", "p ? pres.text", "#1z-20 개요 미리보기 절 머리에 접속 글(\"…통신\") 없음"),
     ("index.html", "새 자동 왕복 대화의 상한 기본값", "#13 상한 라벨"),
     ("index.html+app", "페어링 받기", "#15 초대"),
@@ -847,7 +884,7 @@ const ABSENT: &[(&str, &str, &str)] = &[
 /// 정확한 개수 — (파일 키, 문구, 개수, 출처).
 #[rustfmt::skip]
 const COUNTS: &[(&str, &str, usize, &str)] = &[
-    ("tray.rs", "MenuItem::new(", 5, "#17 정상 모드 열기 · 매뉴얼(#1z-19) · 종료 + 오류 모드 오류 보기 · 종료"),
+    ("tray.rs", "MenuItem::new(", 5, "#17 정상 모드 열기 · 종료 · 매뉴얼(#1z-19 · #1z-24 순서) + 오류 모드 오류 보기 · 종료"),
     ("index.html", r#"id="raw_btn""#, 1, "#17 원문 보기는 머리글 하나"),
     ("app.css", "\n.ico { ", 1, "#1l 아이콘 크기 정의는 한 곳(16px)"),
     ("app.css", "\n.md {", 1, "#1z-8 .md = 대화 본문 마크다운만(설정 목록 · 상세 2단은 .md-split — 이름이 겹치면 본문이 2단으로 갈림)"),

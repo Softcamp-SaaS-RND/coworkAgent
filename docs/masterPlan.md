@@ -16,7 +16,7 @@
 - **목표**: 해당 프로세스를 실행하고 있는 PC 간 Claude 간 통신할 수 있는 툴 개발.
 - **문제**: 같은 claude.ai 계정의 세션끼리는 Claude Code 기본 기능(`SendMessage` + Remote Control)으로 PC 를 넘지만,
   **다른 사용자(계정)의 Claude 에이전트와 대화할 경로는 없다**(계정 간 · LAN 직접 경로 없음, 2026-10-11 조사).
-- **비목표**: 파일 전송(텍스트·마크다운만) · 인터넷 너머 연결(허브 경유 포함) · 3 PC 이상 다자 채널 · Linux ·
+- **비목표**: 파일 전송(텍스트·마크다운만 — 예외: 에이전트 폴더 보기, 그 에이전트 주인이 켠 경우만 · 읽기 전용 · 화면 표시만 · 저장 · 내려받기 없음, #1z-24 — 사용자 2026-12-04 승인) · 인터넷 너머 연결(허브 경유 포함) · 3 PC 이상 다자 채널 · Linux ·
   Windows ARM64 · 모바일.
 - **성공 기준**:
   - SC1: 서로 다른 사용자의 PC 2대(Windows · macOS 각 1대 이상)가 같은 LAN 에서 중앙 서버 없이 페어링하고, 한쪽 사람이
@@ -126,6 +126,7 @@
   `agents.skip_git` — 실행 인자만, 세대 그대로). Codex 에이전트에 상위 한단계 탐색 · 셸 명령 실행 허용은 없다(API 400 · 화면 블록 비활성). **폴더 = 원격 범위는 가드 문구로만** —
   Codex(`-C` 밖 읽기 됨 — 실측)도 Claude(D22 개정 — 파일 도구 폴더 밖 읽기 됨)도 폴더 밖 읽기를 막지 않는다(사용자가 실측을 보고 고름). 등록 화면 = 시안 B 2단계(도구 타일 → 이름 · 폴더 · 좌우 옵션 블록).
   기각안: PC 당 기본 에이전트 1개 · 원격이 작업 폴더 지정.
+  (#1z-24 — 2026-12-04 사용자) 프로필 옵션 **"폴더 보기 허용"**(기본 끔, 스키마 33 `agents.browse`, Claude · Codex 공통) — 켜면 페어링한 상대가 그 에이전트 작업 폴더 목록 · 파일을 직접 읽는다(D41). 바꿔도 세션 그대로.
 - **D22** 헤드리스 실행 권한: `--restricted --strict-mcp-config --permission-prompts none` + 권한 모드 명시 + `--tools` ·
   `--allowedTools` = D31 읽기 전용 3개 고정(D21 셸 허용이면 + 셸 도구), 그 밖은 즉시 거부(사람 개입 없음 — 루트 `PROJECT.md` 가드레일 6행). `--model` ·
   `--effort` = 전역 기본 `sonnet` · `high` + 등록한 상대별 덮어쓰기(그 상대의 요청 · 자동 왕복에 적용), 모델은 `opus` · `sonnet` ·
@@ -336,6 +337,14 @@
   "모든 사용자 글 삭제" = + 상대 PC · 관람자 사본의 글도 비움(양쪽 대화 남음 — 프레임 `Clear{conv, id}` · `Pong.clear`, 받는 쪽은 그 대화의 참여 상대 것만 · 같은 `id` 는 한 번만,
   실행 중 · 보내는 중인 글이 있으면 막음, 이전 버전 상대는 누를 때 거절 · 늦게 확인되면 내 활동 "반영하지 못함"). 나간 대화 = 기록 삭제 › 내 글만 · 나가기, 관람자 = 나가기만(읽기 전용).
   저장 스키마 22 — 지운 글 uuid(`gone_msgs` — 같은 uuid 로 늦게 와도 되살리거나 다시 실행하지 않음) · 글 번호 다시 쓰지 않음(`messages.id` AUTOINCREMENT).
+- **D41** **에이전트 폴더 보기**(#1z-24 — 2026-12-04 사용자). 대화 세부정보 '대화 정보' 아래 접이식 절 "에이전트 폴더"(공유 사본은 없음) — 보낸 대화 = 상대 PC 에이전트(그 주인이 D21 "폴더 보기 허용" 을 켰을 때만),
+  받은 대화 = 내 에이전트(옵션 무관). 트리는 펼칠 때 그 단계만 · 폴더당 1,000개 · 새로 고침 단추(자동 감시 없음). 보이는 범위 = 작업 폴더 안만(상위 한단계 탐색과 무관) · `.git` · 비밀 의심 이름
+  (`.env*` · `*.pem` · `*.key` · `*.pfx` · `*.p12` · `id_rsa*` · `id_ed25519*` · `.npmrc` · `.pypirc` · `credentials*` · `secrets*`) 숨김 · 링크(symlink · junction) 따라가지 않음, 밖 · 숨김 · 없음은 한 오류.
+  파일 = 텍스트(UTF-8)만 · 1 MiB 까지(그 밖 "미리 볼 수 없음"), 웹UI 안 떠 있는 팝업(여러 개 · 8개까지 · 끌기 · Esc 맨 위 · × · 고정핀 = 핀 없는 것보다 위 · 다른 대화 · 화면에도 남음),
+  확장자별 렌더링 — Markdown 뷰어 · HTML = 대화 HTML 과 같은 격리(sandbox · CSP — 스크립트 · 외부 리소스 차단) · 소스 = highlight.js 하이라이트(실행 파일 포함, BSD-3) · 그 밖 원문, 렌더링 종류는 "원문" 전환 · 복사(저장 · 내려받기 없음).
+  프레임 `Files{conv, agent, path, from}` · `FileRead{conv, agent, path, offset, size?, mtime?}`(조각 원본 32 KiB base64 · 목록 페이지) · `Pong.files`(모르는 상대에는 묻지 않음) — 받는 쪽은 그 상대와의 대화가 있으면 그 대화(받은 · 열림)의 에이전트,
+  없으면(세션 생성 뒤 첫 글 전) 요청한 에이전트, 허용했을 때만. 열람 · 거절은 주인 PC 로그 info(본문 없음). 상대 폴더 요청은 이 PC 에서 한 번에 하나.
+  기각안: Document Picture-in-Picture · 새 창 · 저장 · 내려받기 · 이미지 보기 · 자동 감시 · 대화가 있어야만 허용 · 상대별 허용 · 첫 글 전 절 비활성.
 - **자동 진행 위임**(2026-10-11) — Task 의 미해소 항목은 권장안으로 정하고 intent · plan `승인:` 을 이 위임으로 기록한다.
   사용자 결정이 꼭 필요한 항목(정책 · 보안 위험 수용 · 외부 자원)만 묻는다.
 
@@ -350,7 +359,7 @@
   상태**(D7) · **집중**(D17).
 - **S2** 트레이 상주 실행 — 인자 없는 실행은 감시 프로세스 + 앱(D13).
 - **S3** 대화/작업 이력은 SQLite — 사용자 경로(D15). 범위 · 이어서 작업은 D19, 내 사람 글 편집 · 삭제는 D34.
-- **S4** 트레이 메뉴 "열기" · "매뉴얼" · "종료"(#1z-19 — "매뉴얼" = GitHub main 의 사용자 가이드를 기본 브라우저로, 확인할 일 표시는 그대로 · 오류 모드 메뉴엔 없음). 웹UI 는 Slack 형 5영역(D26):
+- **S4** 트레이 메뉴 "열기" · "종료" · "매뉴얼"(#1z-24 순서 개정 — 2026-12-04 사용자 · #1z-19 — "매뉴얼" = GitHub main 의 사용자 가이드를 기본 브라우저로, 확인할 일 표시는 그대로 · 오류 모드 메뉴엔 없음). 웹UI 는 Slack 형 5영역(D26):
   - 통합 검색(메시지 · 대화 · 사람 · 에이전트) · 내 활동(받은 요청 · 내 요청 · 받은 답 · 실패 — #1q, 종류 색 칩 · 같은 색 탭 — #1z-3 시안 A → #1z-13 무채 칩 · 글자 탭, 실패만 위험 색) · ★ 즐겨찾기 · 북마크 ·
     입력창 서식 · "+ 새로 만들기"(#1x — "세션 생성" = 상대 · 에이전트 · 내 응답 에이전트만 고르고 글 없이 대화를 만든다, 첫 글은 그 대화방 입력창 · 자동 왕복은 첫 글부터, 상대 칸 =
     레일에서 고른 상대. 자동 왕복은 세션 생성 화면 안에서 — #1r 칸 이름 "내 응답 에이전트" + 고를 때만 하위 줄 "최대 응답 횟수", 기능 이름
@@ -403,7 +412,7 @@ Task 상태는 폴더가 SSOT(`python <ddd>/assets/check_ddd_docs.py --tasks`).
 Phase 1 오버플로(모두 19 인수 전): 종결 — 1a.security-hardening · 1b.inbound-capacity · 1c.durable-messaging · 1d.request-list ·
 1e.autostart-watchdog · 1f.message-edit · 1g.rail-scope · 1h.stabilization · 1i.rail-group · 1j.messenger-ui · 1k.ui-polish ·
 1l.ui-icons · 1m.context-compact · 1n.cli-start-stop · 1o.chat-list-split · 1p.project-tidy · 1q.request-overview · 1r.ui-polish ·
-1s.fold-line-readme · 1t.notion-ux · 1u.scoped-refresh · 1v.notion-design · 1w.conv-leave · 1x.session-ui · 1y.data-update · 1z.chat-look · 1z-2.ui-refine · 1z-3.activity-color · 1z-4.home-preview · 1z-5.home-thumb · 1z-6.home-zoom · 1z-7.conv-type-look · 1z-8.settings-search · 1z-9.agent-engine · 1z-10.conv-info · 1z-11.overview-calm · 1z-12.code-tidy · 1z-13.design-taste · 1z-14.ui-touchup · 1z-15.tile-color · 1z-16.owner-chat · 1z-17.time-date · 1z-18.ui-fixes · 1z-19.tray-guide · 1z-20.audit-fixes · 1z-21.agent-icon · 1z-22.tile-icon-set · 1z-23.character-icons. 남음:
+1s.fold-line-readme · 1t.notion-ux · 1u.scoped-refresh · 1v.notion-design · 1w.conv-leave · 1x.session-ui · 1y.data-update · 1z.chat-look · 1z-2.ui-refine · 1z-3.activity-color · 1z-4.home-preview · 1z-5.home-thumb · 1z-6.home-zoom · 1z-7.conv-type-look · 1z-8.settings-search · 1z-9.agent-engine · 1z-10.conv-info · 1z-11.overview-calm · 1z-12.code-tidy · 1z-13.design-taste · 1z-14.ui-touchup · 1z-15.tile-color · 1z-16.owner-chat · 1z-17.time-date · 1z-18.ui-fixes · 1z-19.tray-guide · 1z-20.audit-fixes · 1z-21.agent-icon · 1z-22.tile-icon-set · 1z-23.character-icons · 1z-24.agent-explorer. 남음:
 - 후보(착수 전): 통계 메뉴(사이드바 상단 — 보여줄 숫자 미정 · 서버 집계 API 필요).
 - 후보(착수 전): outbox 정산 순서 점검 — 기존 종류(`req_state` 거절 등)도 "행을 지운 뒤 정산" 순서라 원자성 보강이 필요한지 판단(1f 평가의 범위 밖 관찰).
 - 후보(착수 전): 요청 보드 보기 설정(D39 ① · 1t U2 — U1 은 #1v 종결) — 보드의 그룹 · 정렬 · 거르기(이 PC 에만, 지금 보기 기억은 `ui_folded` 열쇠를 빌려 씀 → 전용 설정 키). 닿는 D·S: D35 · D39.
@@ -513,3 +522,4 @@ Phase 1 오버플로(모두 19 인수 전): 종결 — 1a.security-hardening · 
 - 2026-10-19 · 1.0.0 배포 · D25 보강(보유한 Mac 의 macOS universal 실행 파일을 사전 배포에 첨부, 확인 · 서명은 Phase 4) — 사용자 지시(버전 1.0.0 · Mac 빌드 = 보유한 Mac)
 - 2026-10-19 · S1 개정(요청 상태 = 네 상태 사이 어디로든 — 되돌리기 포함) · S4 보강(요청 보드 손잡이 포인터 끌기 · 놓은 열로 옮김 · 요청 화면 "메모" → "피드백") — 사용자 지시(Task 밖 수정)
 - 2026-10-22 · D35 개정(메뉴 '주고받은 메시지' 뺌 — #1q 기각안 "주고받은 메시지 메뉴 없앰" 을 뒤집음, 상대 타일 메뉴 '개요' · '나' 개요에서 연 대화는 레일도 그 상대로 · 에이전트 응답 절 머리 대화 수 뺌 · 대화 줄 ⋯ 제자리) — 사용자 지시(Task 밖)
+- 2026-12-04 · Task #1z-24 · D41 신설(에이전트 폴더 보기) · D21 보강(폴더 보기 허용) · 의도 비목표 예외(파일 전송 — 에이전트 폴더 보기) · S4 개정(트레이 메뉴 열기 · 종료 · 매뉴얼) · D26 세부정보 요청 = 전부(#1z-15 최근 3건 + 더보기 개정) — 사용자 결정(라운드 1 · 2 · 개정 1 ~ 4), 버전 1.4.9 · 스키마 33

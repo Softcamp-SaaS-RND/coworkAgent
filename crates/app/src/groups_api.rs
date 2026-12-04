@@ -189,7 +189,7 @@ async fn reorder(State(chat): State<Arc<Chat>>, Json(req): Json<NewOrder>) -> Re
     let Some(kind) = Order::parse(&req.kind) else {
         return err(
             StatusCode::BAD_REQUEST,
-            "kind 는 peers · groups · conversations",
+            "kind 는 peers · groups · conversations · rail_folders",
         );
     };
     match groups::reorder(&chat.db(), kind, &req.ids) {

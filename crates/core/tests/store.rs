@@ -1348,3 +1348,27 @@ fn vacuum_small_skip() {
     assert!(c.query_row("PRAGMA freelist_count", [], |r| r.get::<_, i64>(0)).unwrap() > 0);
     assert!(!db::vacuum_if_sparse(&c).unwrap());
 }
+
+/// 스키마 33 — 있던 에이전트(32 에서 올라옴)는 폴더 보기 끔, 켜고 꺼도 세대(세션)는 그대로.
+#[test]
+fn browse_option_default_off_and_keeps_generation() {
+    let p = std::env::temp_dir().join(format!("an-core-store-browse-{}.db", std::process::id()));
+    let _ = std::fs::remove_file(&p);
+    {
+        let c = db::open(&p).unwrap();
+        agents::add(&c, "old", "/tmp/old", "").unwrap();
+        c.execute_batch("ALTER TABLE agents DROP COLUMN browse; PRAGMA user_version = 32;").unwrap();
+    }
+    let c = db::open(&p).unwrap();
+    assert_eq!(db::user_version(&c).unwrap(), db::SCHEMA_VERSION);
+    let old = agents::by_name(&c, "old").unwrap().unwrap();
+    assert!(!old.browse, "있던 에이전트는 끔");
+    let new = agents::add(&c, "new", "/tmp/new", "").unwrap();
+    assert!(!new.browse, "새 등록 기본 끔");
+    agents::set_browse(&c, new.id, true).unwrap();
+    let on = agents::by_id(&c, new.id).unwrap().unwrap();
+    assert!(on.browse);
+    assert_eq!(on.uid, new.uid, "세대 그대로");
+    agents::set_browse(&c, new.id, false).unwrap();
+    assert!(!agents::by_id(&c, new.id).unwrap().unwrap().browse);
+}

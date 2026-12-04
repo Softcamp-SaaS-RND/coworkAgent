@@ -22,14 +22,17 @@
 | `js/core/float.js` | 떠 있는 상자(메뉴 · 이름 · 대화 추가) — 열기 · 닫기 · 초점 돌려주기. |
 | `js/shell.js` | 셸 — 상태 · 내 정보 · 테마 · 화면 전환(라우터) · 상단 바(+ 새로 만들기 · 프로필 메뉴 · 종). |
 | `js/events.js` | 새로 고침 · 변경 신호 스트림 · 알림 소리. |
-| `js/rail.js` | 레일 — 상대 · 그룹 타일, 고르기, 그룹 만들기 · 이름 바꾸기, 레일 폭. |
+| `js/rail.js` | 레일 — 폴더 · 상대 · 그룹 타일, 고르기, 폴더 펼침 · 넣기, 그룹 만들기 · 이름 바꾸기, 레일 폭. |
+| `js/folders.js` | 레일 폴더 — 만들기 · 이름 바꾸기 · 삭제 · 폴더 메뉴 · 타일 메뉴의 폴더 항목. |
 | `js/tiles.js` | 타일 편집(표시 이름 · 아이콘 · 아이콘 색 — 이 PC 에만) · 타일 메뉴. |
 | `js/sidebar.js` | 사이드바 — 머리 · 내비 · 대화 목록 · 즐겨찾기 · 에이전트 응답 · 상대별 절(접기) · 폭 · 개수. |
 | `js/home.js` | 개요 — 목록 · 미리보기 · 미리보기 크기. |
 | `js/conv.js` | 대화방 — 머리 · 글 · 본문 뷰어 · 컨텍스트 · 제목 · 자동 왕복 · 관람자. |
 | `js/conv-menu.js` | 대화 메뉴 — 나가기 · 기록 삭제 · 그룹 넣기. |
 | `js/composer.js` | 입력창 — 보내기 · 마크다운 단추 · 멘션 후보. |
-| `js/detail.js` | 세부정보 — 이 PC 실행 · 진행 · 대화 정보 · 관람자 · 요청 · 북마크. |
+| `js/detail.js` | 세부정보 — 이 PC 실행 · 진행 · 대화 정보 · 에이전트 폴더 · 관람자 · 요청 · 북마크. |
+| `js/files.js` | 세부정보 '에이전트 폴더' — 작업 폴더 트리(처음 접힘 · 펼칠 때 그 단계만 `GET …/files` · 새로 고침). 상태는 대화 id 에 묶여 세부정보 다시 그리기 밖, 다른 대화의 늦은 응답은 버린다. 공유 사본은 절 숨김. |
+| `js/viewer.js` | 파일 보기 팝업 — `#viewers` 안 떠 있는 창(여러 개 · 머리 끌기 · ESC 맨 위 · × · 고정핀), 확장자별 렌더링(Markdown = 말풍선 렌더러 + 언어 표시 코드 블록 하이라이트 · HTML = `iframe sandbox=""` + `htmlSrcdoc` · 소스 = highlight.js · 그 밖 고정폭) · "원문" 전환 · 복사(저장 · 내려받기 없음). 다른 화면 · 다른 대화로 가면 핀 없는 팝업을 닫는다. 하이라이트는 `/vendor/highlight-11.11.1.min.js`(전역 `hljs`, BSD-3-Clause — `server::VENDOR`). |
 | `js/activity.js` | 내 활동 · 북마크 목록. |
 | `js/requests.js` | 요청 — 목록 · 보드 · 보관. |
 | `js/agents.js` | 에이전트 화면 — 내 에이전트 · 상대 PC 에이전트 목록. |
@@ -61,6 +64,7 @@
 | `js/logic/shell.js` | 셸 — 주소 · 사이드 내비 · 메뉴 · 진입 토큰. |
 | `js/logic/sync.js` | 동기화 — 마지막 값만 보내기 · 늦은 응답 버리기 · 한 번에 하나 · 변경 신호(SSE `event: change`) → 다시 읽을 것. |
 | `js/logic/search.js` | 통합 검색 — 설정 항목 · 결과 묶음. |
+| `js/logic/viewer.js` | 파일 보기 — 확장자 → 보기 종류(`viewKind` · 하이라이트 언어 표 `CODE_LANGS` = 포함 묶음이 아는 이름만) · 코드 블록 언어(`fenceLang`) · 팝업 쌓임 모델(핀 없는 것 < 핀, 상한 8 — 넘으면 가장 오래된 핀 없는 것 닫음 · 모두 핀이면 거절) · 화면 열쇠 · 오류 문구(`viewer.test.mjs`). |
 
 ## 화면 구조
 
@@ -175,7 +179,7 @@ D26 · D35 · S4 — 시안 v4(Nocturne) 5영역. 화면은 전부 웹UI 와 tra
   줄 · 카드의 `data-kind`(= 대화 `dir`)는 남는다(개요 목록 줄 배치). 설정의 대화 관리 줄(그룹설정)과 말풍선은 그대로.
 - **세부정보 패널**: 진행 · 대화 정보 · 관람자 · 요청 · 북마크(절 제목마다 아이콘 — #1z-10). 자동 왕복 절 없음(#1z-15 — 멈춤 · 재개는 대화 머리글 `#conv_relay_btn` 만,
   받은 쪽이 멈춘 대화(`relay_blocked`)는 머리글 표시 없음 — `relayText` `null`, 대신 '대화 정보' 에 '자동 왕복' 줄 `RELAY_STOPPED`).
-  - **요청**(#1z-15): 최근 글부터 `js/logic/request.js` `reqFold(reqs, open)` — 접혔으면 앞 `REQ_FOLD`(3)건, 넘치면 끝 줄 단추 "더보기" ↔ "접기"(`.req-more`).
+  - **요청**(#1z-24 개정 — 옛 #1z-15 최근 3건 + 더보기): 그 대화의 요청 글 전부, 최근 글부터(`js/logic/request.js` `detailReqs(ms)`).
     펼침은 `reqView{conv, open}` — 다른 대화로 옮기면 접힌다.
   - **대화 정보**(#1z-10 — 옛 상대 · 에이전트 · 실행 기본값 줄 없음): `<dl id="info_rows">` 를 `renderInfo` 가 `GET /api/conversations/{id}/info` 로 채운다(대화 · 글 수 ·
     마지막 글 상태가 바뀔 때만 다시 읽음, 실패면 다음 그리기에서 다시, 응답은 마지막 읽기 것만 — `infoView.gen`). 줄 = `js/logic/conv.js` `convInfoRows(info, dir)` — 받은 대화 = 기간(clock) · 답하는 도구(bot) · 읽는 폴더(folder) · 컨텍스트(compress — 압축 n회 ·
@@ -226,7 +230,14 @@ D26 · D35 · S4 — 시안 v4(Nocturne) 5영역. 화면은 전부 웹UI 와 tra
 - **프로필 · 상태**: 프로필 단추 = 24px 네모 얼굴(레일 '나' 와 같은 얼굴 — #1z-15 개정 ③, 알약 · 상태 고리 없음) + 표시 이름(12em 말줄임 · 전체는 툴팁). 얼굴 점 색 = 내 상태(초록 받기 가능 · 주황 집중 · 붉은 앱과 연결 끊김 —
   이 화면의 요청이 앱에 연달아 2번 닿지 못하면 자동, 닿으면 되돌림), 프로필 메뉴에서 받기 가능 · 집중을 고른다. 메뉴 안 켜기 항목(`menuitemcheckbox` — '알림 일시 중지') = 설정 화면 스위치와 같은 막대 + 손잡이(#1z-13 stage4-2 — `::after` 막대 · `::before` 손잡이, 꺼짐 `--faint` · 켬 `--accent`). 머리글 접속 상태.
 - **화면 동작**: 다른 PC 를 고르면 열린 대화를 닫는다. 보내기는 해시의 대화 · 레일 상대가 맞을 때만. 읽음 · 내 활동 본 표시는 화면이 받은 범위(id)까지만.
-  늦게 온 조회 응답은 버린다. 트레이 메뉴는 "열기" · "매뉴얼" · "종료"(S4).
+  늦게 온 조회 응답은 버린다. 트레이 메뉴는 "열기" · "종료" · "매뉴얼"(S4).
+
+## 레일 폴더
+
+#1z-25 — 폴더 = 이 PC 에만 있는 **상대 · 그룹 타일** 보기 묶음(D37 그룹 = 대화 묶음과 다르다). `GET /api/rail-folders`(`state.railFolders`, 레일 순서 · `open` · `items`) — `js/rail.js` `drawRailTiles` 가
+`logic/rail.js` `splitByFolder` 로 나눠 폴더 묶음(`#rail_folders` — 늘 '나' 아래, `applyRailOrder`) · 밖 상대 · 그룹을 그린다. 폴더 타일 `data-drag="rail_folder"` 누름 = 펼침 / 접힘(`toggleFolder` — 화면 먼저 · 저장),
+안 타일 `data-section="folder:{id}"`(`railSection`) — 끌기(`tileGrab` 의 `same`) · Alt + ↑ / ↓(`stepMove` — 절 없는 타일은 `:not([data-section])`) 모두 같은 절끼리. 상대 · 그룹 타일을 폴더 타일 위에 놓으면 넣기(`placeInFolder`),
+타일 메뉴 "폴더로 옮기기 ▸" · "폴더에서 빼기", 폴더 메뉴(`js/folders.js`) = 이름 바꾸기 · 위로 / 아래로 · 삭제. 배지 · 고름 표시는 접혔을 때만(`folderUnread` · `folderPicked`). 크게 = 안 타일 옅은 바탕 상자, 작게 = 들여쓰기.
 
 ## 레일 그룹 · 손으로 놓는 자리
 

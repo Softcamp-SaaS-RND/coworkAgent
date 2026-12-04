@@ -282,3 +282,16 @@ coworkAgent history user-b --conv 12
 
 - 웹UI 값은 `textContent` 로만 그린다(HTML 주입 금지).
 - CLI 종료 코드 4 중 "전달 여부를 모른다" 는 재시도하지 않는다 — 상대가 이미 실행했을 수 있다.
+
+## 에이전트 폴더 보기 API(#1z-24 — `chat_api/files.rs`)
+
+- `GET /api/conversations/{id}/files?path=` → `{entries: [{name, dir, size}], more}` · `GET /api/conversations/{id}/file?path=` → `{text, size}`(UTF-8 — BOM 은 뺌 · NUL 없음).
+- 오류 = `{error: 코드}` — `files_off` 403 · `files_denied` 404 · `too_large` · `binary` 422 · `changed` · `old_peer` 409 · 그 밖(닿지 않음) 502. 문구는 화면(`js/logic/viewer.js` `FILES_TEXT`)이 고른다.
+- 에이전트 `browse`(등록 · `PATCH` — 세대 · 세션 그대로, Claude · Codex 공통).
+- 정적 자산 `/vendor/{file}` = `server::VENDOR`(highlight.js 11.11.1 common 묶음 · `NOTICE.txt`, 토큰 없이 · 1년 캐시 — 이름에 판). CSP 는 그대로(`script-src 'self'`).
+
+## 레일 폴더 API(#1z-25 — `rail_folders_api.rs`)
+
+- `GET /api/rail-folders` → `[{id, name, pos, open, items: [{kind, id}]}]` · `POST /api/rail-folders {name}`(201 · 같은 이름 409 · 규칙 400) · `PATCH /api/rail-folders/{id} {name?, open?}` · `DELETE /api/rail-folders/{id}` ·
+  `PUT /api/rail-folders/items {kind: peer|group, id, folder: id|null}`(204 · 틀리면 400). 폴더 순서 = `PUT /api/order {kind: "rail_folders", ids}`. 이 PC 에만 — 상대 PC 로 가는 프레임 없음.
+

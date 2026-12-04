@@ -78,8 +78,11 @@ export function agentPatch(a, form) {
   if (form.color !== undefined && form.color !== agentColor(a.color)) body.color = form.color; // 아이콘 색
   if (form.icon !== undefined && agentIconUrl(form.icon) && form.icon !== a.icon) body.icon = form.icon; // 아이콘
   if (form.skip_git !== undefined && !!form.skip_git !== (a.skip_git ?? true)) body.skip_git = !!form.skip_git; // Codex Git 확인 건너뜀
+  if (form.browse !== undefined && !!form.browse !== !!a.browse) body.browse = !!form.browse; // 폴더 보기 허용
   return body;
 }
+/// 폴더 보기 허용 설명 — 등록 화면 · 설정 상세.
+export const BROWSE_HINT = "켜면 상대가 이 에이전트 작업 폴더의 파일을 읽을 수 있습니다 — .git · 비밀 의심 파일 제외";
 /// 에이전트 · 타일 아이콘 색(an_core `agents::ICON_COLORS` 와 같다, `app.css` 색 클래스 이름 그대로). 첫 값이 기본, 끝 `white` = 투명 바탕(선 · 글자 본문 색).
 export const AGENT_COLORS = ["agent-tile", "peer-1", "peer-2", "peer-3", "peer-4", "peer-5", "white"];
 /// 저장된 색 → 그릴 색(옛 응답 · 모르는 값 = 기본).

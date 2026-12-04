@@ -1,6 +1,6 @@
-// 레일 — 상대 · 그룹 타일, 고르기, 그룹 만들기 · 이름 바꾸기, 레일 폭.
+// 레일 — 폴더 · 상대 · 그룹 타일, 고르기, 폴더 펼침, 그룹 만들기 · 이름 바꾸기, 레일 폭.
 import { api } from "./core/api.js";
-import { $, button, el, unchanged } from "./core/dom.js";
+import { $, button, el, ico, unchanged } from "./core/dom.js";
 import { closeFloat, focusAfterFloat, openFloat } from "./core/float.js";
 import { state } from "./core/state.js";
 import { railFace, tileName } from "./core/widgets.js";
@@ -8,7 +8,7 @@ import { peerAgentsNext, peerIconMap } from "./logic/agent.js";
 import { keepsConversation } from "./logic/conv.js";
 import { displayName } from "./logic/format.js";
 import { presence, tileUnread } from "./logic/peer.js";
-import { RAIL_W, groupNameError, groupUnread, inGroup, railSize, tileKeeps } from "./logic/rail.js";
+import { RAIL_W, folderPicked, folderUnread, groupNameError, groupUnread, inGroup, railSection, railSize, splitByFolder, tileKeeps } from "./logic/rail.js";
 import { route } from "./logic/shell.js";
 import { renderAgentsView } from "./agents.js";
 import { fillPeerSelects } from "./compose.js";
@@ -19,13 +19,15 @@ import { renderPeerList } from "./settings/conn.js";
 import { applyTileSize, go } from "./shell.js";
 import { loadCounts, renderConvList, renderSideHead, renderSideNav } from "./sidebar.js";
 import { closeTileEdit, tileMenuEvent } from "./tiles.js";
+import { folderMenuEvent } from "./folders.js";
 
-/// 레일 타일 순서 — 상대 묶음(상대 타일 · +)과 그룹 묶음(그룹 타일 · 그룹 +)의 앞뒤. DOM 을 옮겨 Tab 순서도 화면과 같다(CSS `order` 는 어긋남).
+/// 레일 타일 순서 — 폴더 묶음(폴더 · 폴더 +)은 늘 '나' 바로 아래, 그 뒤 상대 묶음(상대 타일 · +)과 그룹 묶음(그룹 타일 · 그룹 +)의 앞뒤.
+/// DOM 을 옮겨 Tab 순서도 화면과 같다(CSS `order` 는 어긋남).
 export function applyRailOrder(order) {
   const peers = [$("rail_pcs"), $("rail_add")];
   const groups = [$("rail_groups"), $("rail_group_add")];
   const [first, second] = order === "groups_first" ? [groups, peers] : [peers, groups];
-  $("rail_me").after(...first, $("rail_sep"), ...second);
+  $("rail_me").after($("rail_folders"), $("rail_folder_add"), $("rail_folder_sep"), ...first, $("rail_sep"), ...second);
 }
 
 export async function loadPeers(force = false) {
@@ -64,6 +66,7 @@ export function renderRail() {
     state.settings.me_color,
     paired.map((p) => [p.id, displayName(p), p.host, p.icon, p.color, unread.get(p.id) ?? 0, presence(p).text]),
     state.groups.map((g) => [g.id, g.name, g.icon, g.color, groupUnread(state.convs, g), inGroup(state.convs, g).length]),
+    state.railFolders.map((f) => [f.id, f.name, f.open, f.items.map((i) => `${i.kind}:${i.id}`)]),
   ];
   if (unchanged($("rail"), JSON.stringify(sig))) return;
   const me = $("rail_me");
@@ -75,60 +78,161 @@ export function renderRail() {
   keepFocus($("rail"), () => drawRailTiles(paired, unread));
 }
 
-/// 상대 · 그룹 타일(사람 · 세 사람 모양 · 그림 + 아래 이름).
+/// 상대 타일(사람 모양 · 그림 + 아래 이름 · 안 읽음 · 접속 점). `section` = 폴더 안이면 그 절(`railSection`).
+function peerTile(p, unread, section) {
+  const n = unread.get(p.id) ?? 0;
+  const pr = presence(p);
+  return el(
+    "button",
+    {
+      type: "button",
+      class: "rail-btn",
+      "aria-label": `${displayName(p)} · ${p.host}${n ? ` · 안 읽음 ${n}` : ""} · ${pr.text}`,
+      "aria-pressed": String(state.railPeer === p.id),
+      "data-peer": String(p.id),
+      "data-drag": "peer",
+      "data-id": String(p.id),
+      "data-section": section ?? undefined,
+      title: displayName(p),
+      onpointerdown: tileGrab,
+      onclick: () => pickTile(p.id),
+      oncontextmenu: (ev) => tileMenuEvent(ev, { kind: "peer", id: p.id }),
+    },
+    railFace(p.icon, false, p.color),
+    tileName(displayName(p)),
+    n ? el("span", { class: "rail-badge", "aria-hidden": "true", text: n > 99 ? "99+" : String(n) }) : "",
+    el("span", { class: `rail-dot ${pr.key}`, "aria-hidden": "true" }),
+  );
+}
+
+/// 그룹 타일(세 사람 모양 · 그림), 배지 = 그룹 대화의 안 읽음 합.
+function groupTile(g, section) {
+  const n = groupUnread(state.convs, g);
+  return el(
+    "button",
+    {
+      type: "button",
+      class: "rail-btn group",
+      "data-group": String(g.id),
+      "data-drag": "group",
+      "data-id": String(g.id),
+      "data-section": section ?? undefined,
+      title: `그룹 ${g.name}`,
+      onpointerdown: tileGrab,
+      "aria-label": `그룹 ${g.name} · 대화 ${inGroup(state.convs, g).length}${n ? ` · 안 읽음 ${n}` : ""}`,
+      "aria-pressed": String(state.railGroup === g.id),
+      onclick: () => pickGroup(g.id),
+      oncontextmenu: (ev) => tileMenuEvent(ev, { kind: "group", id: g.id }),
+    },
+    railFace(g.icon, true, g.color),
+    tileName(g.name),
+    n ? el("span", { class: "rail-badge", "aria-hidden": "true", text: n > 99 ? "99+" : String(n) }) : "",
+  );
+}
+
+/// 폴더 — 폴더 타일(폴더 그림 · 이름, 누르면 그 자리에서 펼침 / 접힘) + 펼쳤으면 안 타일(상대 먼저 · 그룹 뒤). 접혔을 때만 배지(안 읽음 합) · 고름 표시.
+function folderBlock(f, part, unread) {
+  const n = f.open ? 0 : folderUnread(part, unread, state.convs);
+  const picked = !f.open && folderPicked(part, state.railPeer, state.railGroup);
+  const tile = el(
+    "button",
+    {
+      type: "button",
+      class: `rail-btn folder${picked ? " picked" : ""}`,
+      "data-drag": "rail_folder",
+      "data-id": String(f.id),
+      "aria-expanded": String(f.open),
+      title: `폴더 ${f.name}`,
+      "aria-label": `폴더 ${f.name}${n ? ` · 안 읽음 ${n}` : ""}${picked ? " · 고른 타일 있음" : ""}`,
+      onpointerdown: tileGrab,
+      onclick: () => toggleFolder(f.id),
+      oncontextmenu: (ev) => folderMenuEvent(ev, f.id),
+    },
+    el("span", { class: "tile-shape folder-shape", "aria-hidden": "true" }, ico("folder")),
+    tileName(f.name),
+    n ? el("span", { class: "rail-badge", "aria-hidden": "true", text: n > 99 ? "99+" : String(n) }) : "",
+  );
+  const section = railSection(f.id);
+  const inner = [...part.peers.map((p) => peerTile(p, unread, section)), ...part.groups.map((g) => groupTile(g, section))];
+  const body = f.open
+    ? [el("div", { class: "rail-folder-body", role: "group", "aria-label": `폴더 ${f.name}` }, ...(inner.length ? inner : [el("span", { class: "rail-folder-empty", text: "비어 있음" })]))]
+    : [];
+  return el("div", { class: "rail-folder" }, tile, ...body);
+}
+
+/// 레일 타일 — 폴더 묶음(폴더 · 펼친 안 타일), 폴더에 들지 않은 상대 · 그룹 타일(그룹은 구분선 뒤).
 export function drawRailTiles(paired, unread) {
-  $("rail_pcs").replaceChildren(
-    ...paired.map((p) => {
-      const n = unread.get(p.id) ?? 0;
-      const pr = presence(p);
-      return el(
-        "button",
-        {
-          type: "button",
-          class: "rail-btn",
-          "aria-label": `${displayName(p)} · ${p.host}${n ? ` · 안 읽음 ${n}` : ""} · ${pr.text}`,
-          "aria-pressed": String(state.railPeer === p.id),
-          "data-peer": String(p.id),
-          "data-drag": "peer",
-          "data-id": String(p.id),
-          title: displayName(p),
-          onpointerdown: tileGrab,
-          onclick: () => pickTile(p.id),
-          oncontextmenu: (ev) => tileMenuEvent(ev, { kind: "peer", id: p.id }),
-        },
-        railFace(p.icon, false, p.color),
-        tileName(displayName(p)),
-        n ? el("span", { class: "rail-badge", "aria-hidden": "true", text: n > 99 ? "99+" : String(n) }) : "",
-        el("span", { class: `rail-dot ${pr.key}`, "aria-hidden": "true" }),
-      );
-    }),
-  );
-  // 그룹 타일 — 상대 타일 아래 구분선 뒤, 세 사람 모양 또는 그림, 배지 = 그룹 대화의 안 읽음 합.
+  const { outside, inside } = splitByFolder(state.railFolders, paired, state.groups);
+  $("rail_folders").replaceChildren(...state.railFolders.map((f) => folderBlock(f, inside.get(f.id), unread)));
+  $("rail_pcs").replaceChildren(...outside.peers.map((p) => peerTile(p, unread, null)));
   $("rail_sep").hidden = false;
-  $("rail_groups").replaceChildren(
-    ...state.groups.map((g) => {
-      const n = groupUnread(state.convs, g);
-      return el(
-        "button",
-        {
-          type: "button",
-          class: "rail-btn group",
-          "data-group": String(g.id),
-          "data-drag": "group",
-          "data-id": String(g.id),
-          title: `그룹 ${g.name}`,
-          onpointerdown: tileGrab,
-          "aria-label": `그룹 ${g.name} · 대화 ${inGroup(state.convs, g).length}${n ? ` · 안 읽음 ${n}` : ""}`,
-          "aria-pressed": String(state.railGroup === g.id),
-          onclick: () => pickGroup(g.id),
-          oncontextmenu: (ev) => tileMenuEvent(ev, { kind: "group", id: g.id }),
-        },
-        railFace(g.icon, true, g.color),
-        tileName(g.name),
-        n ? el("span", { class: "rail-badge", "aria-hidden": "true", text: n > 99 ? "99+" : String(n) }) : "",
-      );
-    }),
-  );
+  $("rail_groups").replaceChildren(...outside.groups.map((g) => groupTile(g, null)));
+}
+
+/// 저장 중인 펼침 — 폴더 id → 바라는 값. 저장이 끝나기 전에 온 목록(5초 새로 고침 · 변경 신호)에 덮어 씌워 옛 값으로 튀지 않게.
+const openWanted = new Map();
+/// 폴더별 펼침 저장 줄 — 한 번에 하나, 보낼 때의 마지막 바람(`openWanted`)을 보낸다(빠른 두 번 누름도 마지막 값이 남는다).
+const openChain = new Map();
+/// 폴더별 누름 횟수 — 목록 읽기를 시작한 뒤 눌렸으면(저장이 이미 끝났어도) 받은 옛 값 대신 화면 값을 둔다.
+const openTicks = new Map();
+
+/// 레일 폴더 읽기 — 레일을 다시 그린다.
+export async function loadFolders() {
+  const stamp = orderStamp("rail_folder");
+  const ticks = new Map(openTicks);
+  try {
+    const got = keepOrder("rail_folder", await api("GET", "/api/rail-folders"), stamp);
+    const shown = new Map(state.railFolders.map((f) => [f.id, f.open]));
+    state.railFolders = got.map((f) => {
+      if (openWanted.has(f.id)) return { ...f, open: openWanted.get(f.id) };
+      if ((openTicks.get(f.id) ?? 0) !== (ticks.get(f.id) ?? 0) && shown.has(f.id)) return { ...f, open: shown.get(f.id) };
+      return f;
+    });
+  } catch (e) {
+    $("status_msg").textContent = "폴더 목록 오류: " + e.message;
+    return;
+  }
+  renderRail();
+}
+
+/// 폴더 펼침 · 접힘 — 화면을 먼저 바꾸고 저장(실패하면 서버 값으로 다시 읽음). 사이드바 범위는 그대로.
+export function toggleFolder(id) {
+  const f = state.railFolders.find((x) => x.id === id);
+  if (!f) return;
+  const want = !(openWanted.has(id) ? openWanted.get(id) : f.open);
+  openWanted.set(id, want);
+  openTicks.set(id, (openTicks.get(id) ?? 0) + 1);
+  f.open = want;
+  renderRail();
+  const next = (openChain.get(id) ?? Promise.resolve()).then(async () => {
+    const sending = openWanted.get(id);
+    if (sending === undefined) return;
+    try {
+      await api("PATCH", `/api/rail-folders/${id}`, { open: sending });
+      if (openWanted.get(id) === sending) openWanted.delete(id);
+    } catch (e) {
+      if (openWanted.get(id) === sending) openWanted.delete(id); // 그 사이 다시 눌렀으면 그 바람은 다음 줄이 보낸다
+      $("status_msg").textContent = "폴더 펼침 저장 실패: " + e.message;
+      await loadFolders();
+    }
+  });
+  openChain.set(id, next);
+  next.finally(() => {
+    if (openChain.get(id) === next) openChain.delete(id);
+  });
+}
+
+/// 타일을 폴더에 넣기(`folder` = id) · 빼기(`null`) — 레일 · 순서는 폴더 목록을 다시 읽어 맞춘다. 됐으면 참.
+export async function placeInFolder(kind, id, folder) {
+  let ok = true;
+  try {
+    await api("PUT", "/api/rail-folders/items", { kind, id, folder });
+  } catch (e) {
+    ok = false;
+    $("status_msg").textContent = (folder == null ? "폴더에서 빼기 실패: " : "폴더에 넣기 실패: ") + e.message;
+  }
+  await loadFolders();
+  return ok;
 }
 
 /// 레일 그룹 읽기 — 레일 · 사이드바 · 요약을 다시 그린다.

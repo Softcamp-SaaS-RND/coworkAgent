@@ -19,6 +19,7 @@ fn claude_args_carry_model_effort() {
         icon: String::new(),
         engine: "claude".into(),
         skip_git: true,
+        browse: false,
     };
     let args = claude_args(&agent, &Session::New("u".into()), "opus", "max");
     let at = |f: &str| args.iter().position(|a| a == f).expect(f);

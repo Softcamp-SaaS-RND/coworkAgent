@@ -20,6 +20,7 @@ fn agent(prompt: &str) -> Agent {
         icon: String::new(),
         engine: "claude".into(),
         skip_git: true,
+        browse: false,
     }
 }
 

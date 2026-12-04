@@ -1,5 +1,6 @@
 //! 화면 모듈 표(`server::SCRIPTS`) — `web/js/` 의 파일과 같고, 상대 `import` 대상이 표에 있고, 가져오는 이름을 대상이 `export` 한다.
 //! 진입은 `core/token.js` 를 맨 먼저 평가하고(토큰이 없으면 다른 모듈의 최상위 코드가 돌지 않는다), DOM 없는 `logic/` 은 UI 모듈을 부르지 않는다.
+mod common;
 use an_app::server::{AGENT_ICONS, SCRIPTS, TILE_ICON_FILES};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
@@ -142,4 +143,46 @@ fn agent_icons_match_keys_and_files() {
 #[test]
 fn tile_icons_match_keys_and_files() {
     check_icon_table("web/tile-icons", &TILE_ICON_FILES, &an_core::run_opts::TILE_ICONS);
+}
+
+/// 파일 보기 하이라이트 자산 — 표 = vendor 폴더 파일, 판을 넣은 이름 · 원본 그대로(고지의 SHA-256), 고지에 BSD-3-Clause.
+#[test]
+fn viewer_vendor_assets_match_files() {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("web/vendor");
+    let mut on_disk = BTreeSet::new();
+    files(&dir, &dir, &mut on_disk);
+    let listed: BTreeSet<String> = an_app::server::VENDOR.iter().map(|(n, ..)| n.to_string()).collect();
+    assert_eq!(on_disk, listed, "web/vendor 파일 = VENDOR 이름");
+    let (_, mime, js) = an_app::server::VENDOR[0];
+    assert_eq!(mime, "text/javascript; charset=utf-8");
+    let head = String::from_utf8_lossy(&js[..200]);
+    assert!(head.contains("Highlight.js v11.11.1") && head.contains("BSD-3-Clause"), "{head}");
+    let notice = String::from_utf8_lossy(an_app::server::VENDOR[1].2);
+    assert!(notice.contains("BSD 3-Clause License") && notice.contains("c4a399dd6f488bc97a3546e3476747b3e714c99c57b9473154c6fb8d259b9381"));
+    let digest = ring::digest::digest(&ring::digest::SHA256, js);
+    let hex: String = digest.as_ref().iter().map(|b| format!("{b:02x}")).collect();
+    assert_eq!(hex, "c4a399dd6f488bc97a3546e3476747b3e714c99c57b9473154c6fb8d259b9381", "원본 그대로");
+}
+
+/// 서버 CSP 무변경 — 외부 라이브러리도 같은 출처 스크립트(`script-src 'self'`).
+#[test]
+fn viewer_csp_unchanged() {
+    assert_eq!(
+        an_app::server::CSP,
+        "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; object-src 'none'"
+    );
+}
+
+/// 토큰 없이 받는다(정적 자산) · 표 밖 이름은 401, 받은 본문 = 표 그대로.
+#[tokio::test]
+async fn viewer_vendor_served_without_token() {
+    let s = common::start().await;
+    let (code, raw) = common::send(s.port, "GET", "/vendor/highlight-11.11.1.min.js", &[common::host(s.port)]).await;
+    assert_eq!(code, 200);
+    assert!(raw.to_ascii_lowercase().contains("content-type: text/javascript"), "{}", &raw[..300]);
+    assert!(raw.contains("Highlight.js v11.11.1"));
+    let (code, _) = common::send(s.port, "GET", "/vendor/NOTICE.txt", &[common::host(s.port)]).await;
+    assert_eq!(code, 200);
+    let (code, _) = common::send(s.port, "GET", "/vendor/other.js", &[common::host(s.port)]).await;
+    assert_eq!(code, 401, "표 밖은 공개 자산이 아니다");
 }

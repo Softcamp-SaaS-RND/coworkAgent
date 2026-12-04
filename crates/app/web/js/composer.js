@@ -107,6 +107,7 @@ $("reply_text").addEventListener("keydown", (ev) => {
     }
     if (ev.key === "Escape") {
       ev.preventDefault();
+      ev.stopPropagation(); // 멘션 후보만 닫는다(파일 보기 팝업은 그대로)
       closeMention();
       return;
     }

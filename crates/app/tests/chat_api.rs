@@ -912,3 +912,21 @@ async fn white_color_agent() {
     let (_, list) = call(port, &h, "GET", "/api/agents", "").await;
     assert_eq!(list[0]["color"].as_str(), Some("white"));
 }
+
+/// 폴더 보기 허용 — 등록 기본 끔 · 등록 때 켬 · PATCH 로 켜고 끔, 세대(세션) 그대로.
+#[tokio::test(flavor = "multi_thread")]
+async fn agent_browse_api() {
+    let a = side("browse").await;
+    let (port, h) = web(a.chat.clone()).await;
+    let folder = a.paths.root().display().to_string();
+    let (code, off) = call(port, &h, "POST", "/api/agents", &serde_json::json!({ "name": "off", "folder": folder, "engine": "claude" }).to_string()).await;
+    assert_eq!((code, off["browse"].as_bool()), (201, Some(false)), "{off}");
+    let (code, on) = call(port, &h, "POST", "/api/agents", &serde_json::json!({ "name": "on", "folder": folder, "engine": "codex", "browse": true }).to_string()).await;
+    assert_eq!((code, on["browse"].as_bool()), (201, Some(true)), "Codex 도 같은 옵션 {on}");
+    let path = format!("/api/agents/{}", off["id"]);
+    let (code, r) = call(port, &h, "PATCH", &path, r#"{"browse":true}"#).await;
+    assert_eq!((code, r["browse"].as_bool(), &r["uid"]), (200, Some(true), &off["uid"]), "켬 · 세대 그대로 {r}");
+    let (code, r) = call(port, &h, "PATCH", &path, r#"{"browse":false}"#).await;
+    assert_eq!((code, r["browse"].as_bool(), &r["uid"]), (200, Some(false), &off["uid"]), "끔 · 세대 그대로 {r}");
+    assert!(!agents::by_name(&db::open(&a.paths.db_file()).unwrap(), "off").unwrap().unwrap().browse);
+}

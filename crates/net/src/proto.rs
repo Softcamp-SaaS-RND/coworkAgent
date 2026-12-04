@@ -248,7 +248,47 @@ pub enum Request {
         conv: String,
         id: String,
     },
+    /// 에이전트 폴더 목록 — `conv` = 그 상대와의 대화(받는 쪽에서는 받은 대화 — 그 대화 에이전트가 폴더 보기를 허용했을 때만).
+    /// `path` = 작업 폴더 기준 상대 경로(`/` 구분, 빈 문자열 = 폴더 자신), `from` = 이어 받을 순번(앞 답의 `next`). 이 종류를 모르는 상대는
+    /// 연결을 끊으므로 보내기 전에 `Pong.files` 를 본다. 페어링된 상대만.
+    Files {
+        conv: String,
+        /// 대화 에이전트 이름 — 받는 쪽에 그 대화가 아직 없을 때(세션 생성 뒤 첫 글 전) 쓴다. 대화가 있으면 받는 쪽은 대화의 에이전트를 따른다.
+        #[serde(default)]
+        agent: String,
+        path: String,
+        #[serde(default)]
+        from: u32,
+    },
+    /// 에이전트 폴더의 파일 조각 — `offset` 부터 원본 [`FILE_CHUNK`] 바이트. `size` · `mtime` = 앞 조각 답의 값(첫 조각은 없음) — 다르면 `changed`.
+    FileRead {
+        conv: String,
+        /// [`Request::Files`] 의 `agent` 와 같다.
+        #[serde(default)]
+        agent: String,
+        path: String,
+        offset: u64,
+        #[serde(default)]
+        size: Option<u64>,
+        #[serde(default)]
+        mtime: Option<u64>,
+    },
 }
+
+/// 폴더 목록 항목 — 이름 · 폴더인가 · 크기(폴더는 0).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FileEntry {
+    pub name: String,
+    #[serde(default)]
+    pub dir: bool,
+    #[serde(default)]
+    pub size: u64,
+}
+
+/// `Request::FileRead` 조각 하나의 원본 크기 — base64 로 실어도 [`MAX_FRAME`] 안.
+pub const FILE_CHUNK: usize = 32 * 1024;
+/// 요청 경로 바이트 상한.
+pub const MAX_PATH: usize = 4096;
 
 /// 공유 대화 글 — `Post` 필드 관례. `owner` = 대화를 가진 PC(A) 쪽 글, `ok` 거짓 = 실패 글(없음 = 끝난 글), `at` = A 에 남은 시각(유닉스 초).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -302,6 +342,9 @@ pub enum Response {
         /// 대화 기록 모두 지우기(`Request::Clear`)를 아는가 — 이전 버전은 싣지 않는다(거짓).
         #[serde(default)]
         clear: bool,
+        /// 에이전트 폴더 보기(`Request::Files` · `Request::FileRead`)를 아는가 — 이전 버전은 싣지 않는다(거짓).
+        #[serde(default)]
+        files: bool,
     },
     Agents {
         names: Vec<String>,
@@ -322,12 +365,42 @@ pub enum Response {
     Error {
         code: String,
     },
+    /// `Files` 의 답 — 이 페이지 항목, `next` = 남은 항목이 있으면 다음 `from`, `more` = 폴더 항목이 상한(1,000)을 넘어 잘렸다.
+    Files {
+        entries: Vec<FileEntry>,
+        #[serde(default)]
+        next: Option<u32>,
+        #[serde(default)]
+        more: bool,
+    },
+    /// `FileRead` 의 답 — 파일 크기 · 수정 시각(유닉스 ns) · 시작 위치 · 본문(base64).
+    FileChunk {
+        size: u64,
+        mtime: u64,
+        offset: u64,
+        data: String,
+    },
 }
 
 impl Response {
     pub fn error(code: &str) -> Self {
         Response::Error { code: code.into() }
     }
+}
+
+/// 파일 조각 본문 → base64.
+pub fn encode_chunk(data: &[u8]) -> String {
+    use base64::Engine;
+    base64::engine::general_purpose::STANDARD.encode(data)
+}
+
+/// base64 → 파일 조각 본문 — 형식이 틀리거나 [`FILE_CHUNK`] 보다 크면 `None`(원격 값은 신뢰하지 않는다).
+pub fn decode_chunk(data: &str) -> Option<Vec<u8>> {
+    use base64::Engine;
+    if data.len() > FILE_CHUNK.div_ceil(3) * 4 {
+        return None;
+    }
+    base64::engine::general_purpose::STANDARD.decode(data).ok().filter(|b| b.len() <= FILE_CHUNK)
 }
 
 pub async fn write_frame<W: AsyncWrite + Unpin, T: Serialize>(
@@ -417,7 +490,9 @@ impl Request {
             | Request::ShareDelete { conv, .. }
             | Request::SharePost { conv, .. }
             | Request::Leave { conv }
-            | Request::Clear { conv, .. } => Some(conv),
+            | Request::Clear { conv, .. }
+            | Request::Files { conv, .. }
+            | Request::FileRead { conv, .. } => Some(conv),
             // 하나씩 적는다 — 새 요청 종류가 대화 확인(나간 대화 · id 꼴)을 조용히 건너뛰지 않게(빠뜨리면 컴파일 오류).
             Request::Hello { .. } | Request::Approve { .. } | Request::Remove | Request::Ping { .. } | Request::Agents => None,
         }
@@ -451,6 +526,9 @@ impl Request {
             | Request::ShareNotice { conv, .. }
             | Request::Leave { conv } => is_uuid(conv),
             Request::Clear { conv, id } => is_uuid(conv) && is_uuid(id),
+            Request::Files { conv, path, agent, .. } | Request::FileRead { conv, path, agent, .. } => {
+                is_uuid(conv) && path.len() <= MAX_PATH && agent.len() <= MAX_NAME_CHARS * 4
+            }
             Request::ShareDelete { conv, msg } => is_uuid(conv) && is_uuid(msg),
             Request::SharePost { conv, msg } => is_uuid(conv) && is_uuid(&msg.uuid),
             Request::Hello { .. } | Request::Approve { .. } | Request::Remove | Request::Ping { .. } | Request::Agents => true,

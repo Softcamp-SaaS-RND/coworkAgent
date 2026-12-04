@@ -11,6 +11,7 @@ export const state = {
   railPeer: null, // 레일에서 고른 상대(null = 나 = 전부)
   railGroup: null, // 레일에서 고른 그룹(고르면 railPeer = null)
   groups: [], // 레일 그룹(`GET /api/groups` — 이 PC 에만, 레일 순서)
+  railFolders: [], // 레일 폴더(`GET /api/rail-folders` — 상대 · 그룹 타일 보기 묶음, 이 PC 에만, 레일 순서)
   current: null, // 열린 대화(요약)
   unseen: 0, // 안 본 내 활동 — 고른 타일 범위(사이드바 내비)
   unseenAll: 0, // 안 본 내 활동 — 전부(종 점)

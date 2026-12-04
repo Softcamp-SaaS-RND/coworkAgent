@@ -39,7 +39,7 @@ fn db_schema_version_kept_on_reopen() {
     let root = temp_root("dbver");
     let paths = Paths::under(&root);
     paths.ensure().unwrap();
-    assert_eq!(db::SCHEMA_VERSION, 32);
+    assert_eq!(db::SCHEMA_VERSION, 34);
     {
         // 00 이 남긴 스키마 1 파일 — 열면 2 로 오른다.
         let conn = rusqlite::Connection::open(paths.db_file()).unwrap();
@@ -1068,7 +1068,7 @@ fn schema32_icon_reassign() {
         conn.execute_batch("PRAGMA user_version = 31;").unwrap();
     }
     let conn = db::open(&paths.db_file()).unwrap();
-    assert_eq!(db::user_version(&conn).unwrap(), 32);
+    assert_eq!(db::user_version(&conn).unwrap(), db::SCHEMA_VERSION);
     assert!(db::backup_path(&paths.db_file(), 31).exists(), "업그레이드 전 사본");
     let all = agents::list(&conn).unwrap();
     assert!(all.iter().all(|a| agents::ICONS.contains(&a.icon.as_str())), "모두 AI 캐릭터");

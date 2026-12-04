@@ -3,7 +3,7 @@ import { api } from "../core/api.js";
 import { $, act, button, el, field, lead, needsRender } from "../core/dom.js";
 import { state } from "../core/state.js";
 import { agentFace, agentTile } from "../core/widgets.js";
-import { AGENT_COLORS, AGENT_ICONS, CODEX_READ_NOTE, PARENT_HINT, PARENT_NOTE, SHELL_HINT, SHELL_NOTE, SHELL_ON, SHELL_WARN, SKIP_GIT_HINT, TOOLS_NOTE, agentColor, agentDeleteAsk, agentEngineBlocks, agentPatch, agentSaveFailText, agentSavedText, engineLabel, shellConfirmNeeded } from "../logic/agent.js";
+import { AGENT_COLORS, AGENT_ICONS, BROWSE_HINT, CODEX_READ_NOTE, PARENT_HINT, PARENT_NOTE, SHELL_HINT, SHELL_NOTE, SHELL_ON, SHELL_WARN, SKIP_GIT_HINT, TOOLS_NOTE, agentColor, agentDeleteAsk, agentEngineBlocks, agentPatch, agentSaveFailText, agentSavedText, engineLabel, shellConfirmNeeded } from "../logic/agent.js";
 import { draftOf, pruneDrafts } from "../logic/settings.js";
 import { route } from "../logic/shell.js";
 import { renderAgentsView } from "../agents.js";
@@ -30,7 +30,7 @@ export async function loadAgents() {
   if (route(location.hash).view === "agents") renderAgentsView();
 }
 
-/// 에이전트 상세의 저장 전 값(다른 줄을 골랐다 돌아와도 남게, 저장 성공이면 지운다). 에이전트 id → `{owner, folder, prompt, parent_read, shell, color, skip_git}`(`owner` = 그 에이전트 uid — 같은 id 를 다시 받은 새 에이전트에 옛 값이 붙지 않게).
+/// 에이전트 상세의 저장 전 값(다른 줄을 골랐다 돌아와도 남게, 저장 성공이면 지운다). 에이전트 id → `{owner, folder, prompt, parent_read, shell, color, skip_git, browse}`(`owner` = 그 에이전트 uid — 같은 id 를 다시 받은 새 에이전트에 옛 값이 붙지 않게).
 export const agentDrafts = new Map();
 
 /// 에이전트 — 왼쪽 목록(로봇 타일 · 이름 · 실행 도구 · 폴더 · 상위 탐색 · 셸 표시 — 검색 칸 없음), 오른쪽 상세(한 격자) · 새 에이전트 폼(2단계).
@@ -51,6 +51,7 @@ export function renderAgentList(force = false) {
         `${engineLabel(a.engine)} · ${a.folder}`,
         ...(a.parent_read ? [el("span", { class: "chip", text: "상위 탐색" })] : []),
         ...(a.shell ? [el("span", { class: "chip", text: "셸" })] : []),
+        ...(a.browse ? [el("span", { class: "chip", text: "폴더 보기" })] : []),
       ),
     ),
     ...(shown.length ? [] : [el("li", { class: "hint md-none", text: "등록된 에이전트 없음" })]),
@@ -75,6 +76,8 @@ export function agentDetail(a) {
   shell.checked = d.shell ?? a.shell;
   const skip = el("input", { type: "checkbox", role: "switch" });
   skip.checked = d.skip_git ?? a.skip_git ?? true;
+  const browse = el("input", { type: "checkbox", role: "switch", title: BROWSE_HINT });
+  browse.checked = d.browse ?? !!a.browse;
   const prompt = el("textarea", { rows: "5" });
   prompt.value = d.prompt ?? a.prompt;
   const promptBox = el("div", { class: "field" }, prompt);
@@ -82,12 +85,13 @@ export function agentDetail(a) {
   let color = agentColor(d.color ?? a.color);
   let icon = d.icon ?? a.icon;
   const keep = () =>
-    agentDrafts.set(a.id, { owner: a.uid, folder: folder.value, prompt: prompt.value, parent_read: parent.checked, shell: shell.checked, color, icon, skip_git: skip.checked });
+    agentDrafts.set(a.id, { owner: a.uid, folder: folder.value, prompt: prompt.value, parent_read: parent.checked, shell: shell.checked, color, icon, skip_git: skip.checked, browse: browse.checked });
   folder.addEventListener("input", keep);
   prompt.addEventListener("input", keep);
   parent.addEventListener("change", keep);
   shell.addEventListener("change", keep);
   skip.addEventListener("change", keep);
+  browse.addEventListener("change", keep);
   const blocks = agentEngineBlocks(a.engine ?? "claude");
   const block = (legend, b, ...kids) =>
     el("fieldset", { class: "engine-block", disabled: b.disabled }, el("legend", {}, lead("gear"), legend), el("span", { class: "hint engine-off", text: b.note }), ...kids);
@@ -133,6 +137,8 @@ export function agentDetail(a) {
       el("span", { class: "label" }, lead("palette"), "아이콘 색"),
       swatches,
       ...field("폴더(절대 경로)", folder, folder, "folder"),
+      el("span", { class: "label" }, lead("eye"), "폴더 보기"),
+      el("span", { class: "check-stack" }, ...switchLine(browse, "폴더 보기 허용", BROWSE_HINT, "eye")),
       ...(a.parent_read
         ? [el("span", { class: "label hint", text: "읽는 위 폴더" }), el("span", { class: "hint mono", text: a.parent_dir ?? "열지 않음(드라이브 루트 · 사용자 홈 · 데이터 폴더를 품음)" })]
         : []),
@@ -163,7 +169,7 @@ export function agentDetail(a) {
         () => {
           // 셸을 켤 때 한 번 위험 확인 — 취소면 보내지 않는다.
           if (shellConfirmNeeded(a.shell, shell.checked) && !window.confirm(SHELL_WARN)) return;
-          const body = agentPatch(a, { folder: folder.value, prompt: prompt.value, parent_read: parent.checked, shell: shell.checked, color, icon, skip_git: skip.checked });
+          const body = agentPatch(a, { folder: folder.value, prompt: prompt.value, parent_read: parent.checked, shell: shell.checked, color, icon, skip_git: skip.checked, browse: browse.checked });
           act(
             "에이전트 저장",
             async () => {
@@ -292,6 +298,7 @@ $("agent_form").addEventListener("submit", (ev) => {
     prompt: $("agent_prompt").value,
     parent_read: !codex && $("agent_parent").checked,
     shell: !codex && $("agent_shell").checked,
+    browse: $("agent_browse").checked,
     engine: newEngine,
     ...(codex ? { skip_git: $("agent_skip_git").checked } : {}),
     ...(newIcon ? { icon: newIcon } : {}),

@@ -138,6 +138,7 @@ OS UI · HTTP · 암호를 모른다(SPKI 는 BLOB 으로만).
   스키마 19(#1m, 한 트랜잭션): `messages.ctx_tokens` · `ctx_op` · `ctx_seeds(conversation_id, agent, text)`. `chat::Author::Context` · `set_ctx_tokens` ·
   `add_context` · `finish_context` · `sessions(conv)` · `clear_sessions(conv, keep_seeds)` · `set_ctx_seed` · `ctx_seed` · `drop_ctx_seed`, `pending` 은 구분선
   글 먼저 · 구분선은 내 활동 · 미리보기 · 안 읽음 · 가로지른 글 · 메모 범위에서 뺌.
+  스키마 33(한 트랜잭션): `agents.browse`(INTEGER NOT NULL, 기본 0 — 있던 에이전트 끔). `agents::set_browse(conn, id, on)` — 세대 · 세션 그대로.
   스키마 32(한 트랜잭션): 내장 아이콘 세트 교체 — 세트 밖 에이전트 아이콘(옛 동물 · 빈 값) → id 순 `pick_icon`, 세트 밖 타일 `set:`(옛 장비 그림) → 나 → 상대 → 그룹 차례 `run_opts::pick_tile_icon`, 올린 그림 · 없음 그대로.
   스키마 31(한 트랜잭션): `agents.icon`(TEXT NOT NULL, 기본 `''`) — 더한 뒤 있던 에이전트를 id 순으로 `pick_icon`(세트 크기까지 겹치지 않음)으로 한 번 정해 저장.
   스키마 30(#1z-20, 한 트랜잭션): 색인 `outbox_msg(msg_id)`(글마다 보내기 줄 — `outbox::for_message`) · `messages_conv_lc(conversation_id, lc, uuid)`(대화 안 순서 끝 글).
@@ -195,3 +196,20 @@ match InstanceLock::acquire(&paths.lock_file())? {
 ## 금지 사항
 
 - 데이터 루트 밖(실행 파일 폴더 · 현재 폴더)에 쓰지 않는다.
+
+## browse — 에이전트 폴더 보기(#1z-24)
+
+- `browse::resolve(folder, rel)` — `rel`(`/` 구분 상대 경로, 빈 문자열 = 폴더 자신)을 **해석**한다: 성분마다 부모 `read_dir` 이름과 글자 그대로 같은 것만 따라가고(`..` · 끝 점 · 끝 공백 ·
+  8.3 짧은 이름 · `:` 대체 스트림 · 장치 이름이 여기서 걸림), 단계마다 링크(symlink · junction — `is_symlink` · 이름 대리 reparse point)면 거절, 끝에서 정규화 경로가 폴더 아래인지 다시 본다.
+  숨김(`browse::hidden` — `.git` · `.env` · `.env.*` · `*.pem` · `*.key` · `*.pfx` · `*.p12` · `id_rsa*` · `id_ed25519*` · `.npmrc` · `.pypirc` · `credentials*` · `secrets*`, 대소문자 무시)은 경로에 있으면 거절.
+- `browse::list(folder, rel) -> Listing{entries, more}` — 폴더 먼저 · 이름순(대소문자 무시), `MAX_ENTRIES`(1,000)까지. 숨김 · 링크 · 경로로 부를 수 없는 이름은 빠진다.
+- `browse::read_chunk(folder, rel, offset, expect) -> Chunk{size, mtime(ns), offset, data}` — `CHUNK`(32 KiB) 까지, `MAX_FILE`(1 MiB) 넘으면 `TooLarge`, `expect`(앞 조각 크기 · 수정 시각)와 다르거나 위치가 크기를 넘으면 `Changed`.
+- 오류 `BrowseError::{Off, Denied, TooLarge, Changed, OldPeer, Io}` → 코드 `files_off` · `files_denied`(밖 · 숨김 · 없음 · 링크를 한 코드로) · `too_large` · `changed` · `old_peer` · `retry`.
+  폴더 자체가 에이전트 폴더로 쓸 수 없는 곳(`paths::agent_folder_problem` — 데이터 루트 · 네트워크)이거나 없으면 `Off`.
+
+## rail_folders — 레일 폴더(#1z-25)
+
+- 이 PC 에만 있는 상대 · 그룹 타일 보기 묶음 — 스키마 34 `rail_folders(id, name UNIQUE, pos, open)` · `rail_folder_items(kind, item_id, folder_id, PRIMARY KEY(kind, item_id))`(한 타일 한 폴더).
+- `list` · `by_id` · `clean_name`(그룹 규칙 1 ~ 40자, 문구만 폴더) · `name_taken` · `add`(끝 자리 · 펼친 채) · `rename` · `set_open` · `remove`(소속도) · `put(kind, item, folder | None)`(넣기 = 옮기기 · 빼기, 모르는 종류 · 없는 타일 · 없는 폴더 `Err`) ·
+  `forget(kind, item)` — `peers::remove` · `remove_spki` · `groups::remove` 가 부른다(폴더는 남음). 폴더 순서 = `groups::reorder(Order::RailFolders)`.
+

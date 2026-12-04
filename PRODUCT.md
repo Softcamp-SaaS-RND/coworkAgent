@@ -28,7 +28,8 @@
   app 은 `ShellExecuteW` — 브라우저 · 파일 열기, macOS `open` 과 같은 동작 · 레지스트리(`RegGetValueW` · `RegSetKeyValueW` · `RegDeleteKeyValueW`) —
   로그인 자동 실행 `HKCU\…\Run`, macOS LaunchAgent 파일과 같은 동작 · an-agent 는 Job Object — 자손 프로세스 종료, 프로세스 그룹과
   같은 동작) · futures-util 0.3.34(SSE 스트림) · rustls 0.23.45(`ring`, TLS 1.2 미포함) · tokio-rustls 0.26.6 · ring 0.17.14(ed25519 ·
-  SHA-256) · serde 1.0.229 · serde_json 1.0.152(피어 프레임 · API).
+  SHA-256) · serde 1.0.229 · serde_json 1.0.152(피어 프레임 · API) · base64 0.23.1(an-net — 폴더 보기 파일 조각).
+- **웹UI 외부 스크립트**(#1z-24): highlight.js 11.11.1 common 묶음(BSD-3-Clause — `/vendor/NOTICE.txt`, 원본 그대로 · SHA-256 시험 · `.gitattributes -text`) — 파일 보기 하이라이트.
 - **웹UI 글꼴**(#1p): IBM Plex Sans KR 1.1.0 woff2 3종(SIL OFL 1.1 — `/fonts/LICENSE.txt`)을 실행 파일에 넣음(+1.25 MiB).
 - **빌드**: `cargo build --release --workspace` → Windows `target/release/coworkAgent.exe`(단일 파일). macOS universal 은
   `lipo` 절차(Phase 4, D25) — [archive/00.skeleton/plan.md](docs/archive/00.skeleton/plan.md) "macOS universal".
@@ -164,8 +165,11 @@
   에이전트 시스템 프롬프트 = 추가 지시 맨 앞 + 가드(`extra_prompt`), 버전 1.4.2 — [web-ui](docs/manual/dev/web-ui.md) · [an_agent](docs/manual/dev/an_agent.md).
 - **요청 의견 칸 · 즐겨찾기 · 에이전트 응답 줄**(#1z-18 · S4): 의견 칸 = 상태 단추 줄 아래 카드 폭 전체(대화 = 작업 줄 아래) · 취소 · 확인 32px 오른쪽, 요청 'archive 항목 보기' = 슬라이드 토글,
   즐겨찾기 화면 줄 = 머리 ★(빼기) + 둘째 줄 `starDetail`, 에이전트 응답 줄 = 에이전트 타일 · 제목 · 시각 · `[이름]`(항목 1100px, 좁으면 두 줄), 북마크 목록 줄 머리 해제 단추, 트레이 "확인할 일 N건" = 받은 요청 · 연결 요청 · 연결 승인 · 내 요청 상태 변경만(알림 설정과 무관 — `notify::tray_marks`), 설정 "알림 받기" → "브라우저 알림", 버전 1.4.3 — [web-ui](docs/manual/dev/web-ui.md).
-- **트레이 "매뉴얼"**(#1z-19 · S4): 정상 모드 트레이 메뉴 = 열기 · 매뉴얼 · 종료, "매뉴얼" = `tray::USER_GUIDE`(GitHub main 의 [사용자 가이드](docs/manual/user/user-guide.md))를
+- **트레이 "매뉴얼"**(#1z-19 · S4): 정상 모드 트레이 메뉴 = 열기 · 종료 · 매뉴얼(1.4.9 순서), "매뉴얼" = `tray::USER_GUIDE`(GitHub main 의 [사용자 가이드](docs/manual/user/user-guide.md))를
   기본 브라우저로(확인할 일 표시는 지우지 않음, 오류 모드 메뉴는 그대로). 사용자 가이드 = 기능별 따라 하기 + 캡처 11장(`docs/images/`), 버전 1.4.4 — [an_app](docs/manual/dev/an_app.md).
+- **에이전트 폴더 보기**(#1z-24 · D41 · D21): `an_core::browse`(경로 해석 · 숨김 · 목록 · 조각) · 프레임 `Files` · `FileRead` · `Pong.files`(`an_net::node::Caps`) · `Chat::conv_files` · `conv_file` ·
+  API `GET /api/conversations/{id}/files` · `/file` · 웹UI 세부정보 '에이전트 폴더' · 파일 보기 팝업(`js/files.js` · `js/viewer.js` · `js/logic/viewer.js`), 스키마 33 `agents.browse`, 버전 1.4.9 —
+  [an_core](docs/manual/dev/an_core.md) · [an_net](docs/manual/dev/an_net.md) · [an_agent](docs/manual/dev/an_agent.md) · [an_app](docs/manual/dev/an_app.md) · [web-ui](docs/manual/dev/web-ui.md).
 - **점검 개선**(#1z-20 · D31 · S4): 원격 실행 = 도구 · 탐색 · MCP 최대 허용(편집 도구만 막음 — 원장 `#1z-20 R0-1 · R0-4 · R0-5` 수용), 상대별 실행 상한 `PEER_RUN_CAP` 10(넘치면 `retry`),
   받기 DB 일시 오류 = `retry`(거절은 `chat::open_refused` 만), 자동 왕복 재개 멈춤 · 마크다운 번호 목록 · `*` · 두 번째 실행 기다림 · DB 사본 임시 이름 · 옛 폴더 이어 옮김 · 스키마 30 색인 ·
   공유 `exists` · 검증 실패 태그 건너뛰기 · CLI 키 칸 · `history` 들여 씀 · 초대 되돌림, 개요 미리보기 절 머리 = 접속 점만, 버전 1.4.5 — [an_agent](docs/manual/dev/an_agent.md) · [an_core](docs/manual/dev/an_core.md).

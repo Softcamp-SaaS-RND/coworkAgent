@@ -53,11 +53,13 @@ pub struct Agent {
     pub engine: String,
     /// Codex 실행에 `--skip-git-repo-check`(기본 켬). Claude 에이전트는 쓰지 않는다. 실행에만 닿아 세대 · 세션은 그대로.
     pub skip_git: bool,
+    /// 폴더 보기 허용 — 참이면 페어링한 상대가 그 상대와의 받은 대화에서 작업 폴더 목록 · 파일을 읽을 수 있다([`crate::browse`]). 실행에 닿지 않는다.
+    pub browse: bool,
     /// 세대 — 등록 · 폴더 · 상위 읽기 · 셸 변경 때마다 새 값(다시 쓰지 않는다). 끝난 실행은 지금 세대가 실행 때와 같을 때만 세션을 남긴다.
     pub uid: String,
 }
 
-const COLS: &str = "id, name, folder, prompt, grp, coalesce(uid, ''), parent_read, shell, color, engine, skip_git, icon";
+const COLS: &str = "id, name, folder, prompt, grp, coalesce(uid, ''), parent_read, shell, color, engine, skip_git, icon, browse";
 
 fn row(r: &Row) -> rusqlite::Result<Agent> {
     Ok(Agent {
@@ -73,6 +75,7 @@ fn row(r: &Row) -> rusqlite::Result<Agent> {
         engine: r.get(9)?,
         skip_git: r.get(10)?,
         icon: r.get(11)?,
+        browse: r.get(12)?,
     })
 }
 
@@ -167,6 +170,12 @@ pub fn forget_sessions(conn: &Connection, name: &str) -> rusqlite::Result<()> {
 /// Codex Git 확인 건너뜀만 바꾼다 — 실행 인자만 바뀌어 세대 · 세션은 그대로.
 pub fn set_skip_git(conn: &Connection, id: i64, on: bool) -> rusqlite::Result<()> {
     conn.execute("UPDATE agents SET skip_git = ?2 WHERE id = ?1", params![id, on])?;
+    Ok(())
+}
+
+/// 폴더 보기 허용만 바꾼다 — 실행에 닿지 않아 세대 · 세션은 그대로.
+pub fn set_browse(conn: &Connection, id: i64, on: bool) -> rusqlite::Result<()> {
+    conn.execute("UPDATE agents SET browse = ?2 WHERE id = ?1", params![id, on])?;
     Ok(())
 }
 

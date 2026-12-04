@@ -7,13 +7,14 @@ import { $ } from "./core/dom.js";
 import { closeFloat, floatFrom } from "./core/float.js";
 import { state } from "./core/state.js";
 import { listen, refresh } from "./events.js";
-import { loadGroups, loadPeers, pingPeers } from "./rail.js";
+import { loadFolders, loadGroups, loadPeers, pingPeers } from "./rail.js";
 import { closeSearch } from "./search.js";
 import { loadAgents } from "./settings/agents.js";
 import { renderTree } from "./settings/index.js";
 import { showSettings } from "./settings/prefs.js";
 import { MENUS, closeMenus, render, showMe, showStatus } from "./shell.js";
 import { loadConvs, loadCounts } from "./sidebar.js";
+import { closeTopViewer } from "./viewer.js";
 import "./tiles.js";
 import "./home.js";
 import "./conv.js";
@@ -45,7 +46,7 @@ document.addEventListener("click", (ev) => {
     closeFloat(lost && !ev.target.closest("a, button, input, select, textarea, summary, [tabindex]"));
   }
 });
-// Ctrl+K = 통합 검색 칸, Esc = 메뉴 · 검색 결과 닫기.
+// Ctrl+K = 통합 검색 칸, Esc = 떠 있는 상자 → 메뉴 · 검색 결과 → 파일 보기(맨 위) 닫기(대화상자 · 입력 칸이 처리한 Esc 는 오지 않는다).
 document.addEventListener("keydown", (ev) => {
   if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "k") {
     ev.preventDefault();
@@ -58,6 +59,11 @@ document.addEventListener("keydown", (ev) => {
       closeFloat(true);
       return;
     }
+    // 대화상자 · 메뉴 · 검색 결과가 열려 있으면 그것 먼저(파일 보기 팝업보다 위 층).
+    if ($("me_dialog").open) return;
+    const menuOpen = MENUS.some(([, m]) => !$(m).hidden) || !$("search_box").hidden;
+    // 파일 보기 팝업 — 맨 위 하나만.
+    if (!menuOpen && closeTopViewer()) return;
     closeMenus();
     closeSearch();
     if (from) $(from[0]).focus();
@@ -68,7 +74,7 @@ document.addEventListener("keydown", (ev) => {
 renderTree();
 window.addEventListener("hashchange", render);
 await showSettings(); // 테마 · 기본값을 먼저 — 설정 연결의 "기본값(…)" 문구가 쓴다
-await Promise.all([showStatus(), showMe(), loadPeers(), loadAgents(), loadConvs(), loadGroups()]);
+await Promise.all([showStatus(), showMe(), loadPeers(), loadAgents(), loadConvs(), loadGroups(), loadFolders()]);
 // 웹UI 를 열 때 페어링된 상대 연결 확인 한 번.
 pingPeers(state.peers.filter((p) => p.paired).map((p) => p.id));
 await render();

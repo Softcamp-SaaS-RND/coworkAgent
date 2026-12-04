@@ -26,6 +26,7 @@ fn live_codex_answers_and_resumes() {
         icon: String::new(),
         engine: "codex".into(),
         skip_git: true,
+        browse: false,
     };
     let first = RunInput {
         agent: agent.clone(),
