@@ -110,7 +110,7 @@ macOS 자산(1.4.11~ — 같은 태그에, 개인키가 있는 Mac 에서):
 M1) cargo build --release --target aarch64-apple-darwin && cargo build --release --target x86_64-apple-darwin
 M2) lipo -create -output dist/coworkAgent-macos target/{aarch64,x86_64}-apple-darwin/release/coworkAgent → codesign -s - -f dist/coworkAgent-macos(lipo 가 깬 ad-hoc 서명)
 M3) tools/sign_update.sh dist/coworkAgent-macos v{X.Y.Z}   → dist/coworkAgent-macos.sig(64바이트 — 반드시 M2 의 마지막 파일에)
-M4) SIGNED_FILE=dist/coworkAgent-macos SIGNED_SIG=dist/coworkAgent-macos.sig SIGNED_TAG=v{X.Y.Z} cargo test -p coworkagent-app --test update -- --ignored tool_signature
+M4) SIGNED_FILE=$PWD/dist/coworkAgent-macos SIGNED_SIG=$PWD/dist/coworkAgent-macos.sig SIGNED_TAG=v{X.Y.Z} cargo test -p coworkagent-app --test update -- --ignored tool_signature   (절대 경로 — 시험 cwd 는 crates/app)
 M5) cp dist/coworkAgent-macos dist/coworkAgent && (cd dist && zip coworkAgent-macos.zip coworkAgent)   — 손으로 받는 사람용
 M6) gh release upload v{X.Y.Z} dist/coworkAgent-macos dist/coworkAgent-macos.sig dist/coworkAgent-macos.zip
 ```
