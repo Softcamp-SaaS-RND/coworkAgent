@@ -1,6 +1,6 @@
 [package]
 name = "coworkagent-app"
-version = "1.4.10"
+version = "1.4.11"
 edition = "2024"
 
 [lib]
@@ -23,6 +23,8 @@ tao = "0.37.1"
 futures-util = { version = "0.3.34", default-features = false }
 tokio = { version = "1.53.2", features = ["rt-multi-thread", "net", "macros", "sync", "time"] }
 tray-icon = "0.26.1"
+# 자동 업데이트(macOS) — 받은 파일의 Ed25519 서명 확인(`update::verify_signed`). rustls 가 이미 끌어오는 것.
+ring = "0.17.14"
 # 자동 업데이트(#30) — 받기만. TLS 인증서 확인 = OS 저장소(사내 TLS 검사 뒤에서도).
 ureq = { version = "3.4.2", default-features = false, features = ["rustls", "platform-verifier"] }
 
@@ -36,6 +38,5 @@ windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_Secur
 embed-resource = "3.0.12"
 
 [dev-dependencies]
-ring = "0.17.14"
 tokio = { version = "1.53.2", features = ["io-util"] }
 tokio-rustls = { version = "0.26.6", default-features = false, features = ["ring", "logging"] }

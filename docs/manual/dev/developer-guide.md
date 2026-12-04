@@ -104,6 +104,21 @@ python tools/check_crates.py
 6) 받은 자산 SHA-256 대조 · cargo test -p coworkagent-app --test update -- --ignored real_   (real_github_latest · real_signed_release)
 ```
 
+macOS 자산(1.4.11~ — 같은 태그에, 개인키가 있는 Mac 에서):
+
+```text
+M1) cargo build --release --target aarch64-apple-darwin && cargo build --release --target x86_64-apple-darwin
+M2) lipo -create -output dist/coworkAgent-macos target/{aarch64,x86_64}-apple-darwin/release/coworkAgent → codesign -s - -f dist/coworkAgent-macos(lipo 가 깬 ad-hoc 서명)
+M3) tools/sign_update.sh dist/coworkAgent-macos v{X.Y.Z}   → dist/coworkAgent-macos.sig(64바이트 — 반드시 M2 의 마지막 파일에)
+M4) SIGNED_FILE=dist/coworkAgent-macos SIGNED_SIG=dist/coworkAgent-macos.sig SIGNED_TAG=v{X.Y.Z} cargo test -p coworkagent-app --test update -- --ignored tool_signature
+M5) cp dist/coworkAgent-macos dist/coworkAgent && (cd dist && zip coworkAgent-macos.zip coworkAgent)   — 손으로 받는 사람용
+M6) gh release upload v{X.Y.Z} dist/coworkAgent-macos dist/coworkAgent-macos.sig dist/coworkAgent-macos.zip
+```
+
+- **릴리스 서명 키**(macOS) — Ed25519. 개인키 `~/.config/coworkAgent/update-signing.pem`(0600, 저장소 밖 · 백업 필수 — 잃으면 깔린 macOS 앱은 더 받지 못하고 손으로 새 키 버전을 깐다),
+  공개키 32바이트는 `update::UPDATE_KEY`. 서명 메시지 = `coworkAgent-update-v1\n` + 태그 + `\n` + 파일(태그가 들어가 서명된 옛 버전을 높은 태그에 붙여 내려 깔 수 없다 — Windows `identity` 와 같은 막이).
+  `tools/sign_update.sh` 는 openssl 3 필요(macOS 기본 LibreSSL 은 `-rawin` 없음). **정식으로 올리기 전에 `.sig` 까지 올린다** — 그 사이 실행한 Mac 은 그 태그를 `Rejected` 로 건너뛴다(다음 태그는 받는다).
+  그래서 Windows 와 함께라면 `gh release create --draft` 로 자산을 모두 올린 뒤 `gh release edit --draft=false --latest`.
 - **게시는 `dist\` 의 exe**(1.3.3 뒤 — 사용자 결정) — 빌드 · `tools/rebuild_run.py` 는 지금처럼 `target\release\` 에 만든다. 그 자리의 서명본은 다음 `cargo build`(다시 링크하지
   않아도)가 서명 전 파일로 되돌린다(1.3.3 릴리스 뒤 관측 — cargo 가 `deps\` 산출물을 다시 옮겨 놓는 것으로 추정, 확인 필요). 그래서 서명본은 `dist\` 에 두고 거기서 올린다. `dist/` 는 `.gitignore`.
 
@@ -113,9 +128,10 @@ python tools/check_crates.py
   `Skipped`(저장소를 빼앗겨도 깔리지 않는다). 그래서 릴리스 태그는 exe 속성 버전과 같아야 한다.
   그 앞에 이 PC 의 실행 파일 꼴(PE · 같은 아키텍처 — `is_native_pe`)도 본다. 서명하지 않은 exe 를 정식으로 올리면 어느 PC 도 바꾸지 않는다(로그 "서명 확인 실패")
 - **정식 릴리스만** — `--latest`. `--prerelease` 로 올리면 자동 업데이트 대상이 아니다(`releases/latest` 가 가리키지 않는다). 태그는 `vX.Y.Z` 꼴만(`v1.0.0-macos` 같은
-  꼬리 태그는 무시), macOS 자산(`coworkAgent-macos.zip`)은 자동 업데이트하지 않는다(`update::ASSET` = Windows 만). 처음 업데이터가 든 버전(v1.2.0)은 손으로 설치한다(1.1.1 이하엔 업데이터 없음).
+  꼬리 태그는 무시), macOS 는 `coworkAgent-macos`(+ `.sig`)만 받는다 — zip 은 손으로 받는 사람용(`update::ASSET`). 처음 업데이터가 든 버전(v1.2.0)은 손으로 설치한다(1.1.1 이하엔 업데이터 없음).
 - **확인**(감시 프로세스 — 3.1): `GET {RELEASES}/latest`(넘겨주기 따라가지 않음) → 302 `Location` `…/tag/vX.Y.Z` 의 태그(API 아님 — 사내 공용 IP 의 API 횟수 제한,
-  정식 없음 = `…/releases` → 지금이 최신). 지금 버전보다 엄격히 클 때만(`newer`) `…/download/{tag}/coworkAgent.exe` 받기 → `is_native_pe` → `.new` 쓰기 → `verify`(서명 · 제품 · 버전) → `swap`.
+  정식 없음 = `…/releases` → 지금이 최신). 지금 버전보다 엄격히 클 때만(`newer`) `…/download/{tag}/{ASSET}` 받기 → `is_native_exe`(Windows PE · macOS Mach-O universal 또는 64비트 — 같은 아키텍처) → `.new` 쓰기(unix 0755) → `verify` → `swap`.
+  `verify` = Windows 서명 · 제품 · 버전, macOS `…/download/{tag}/{ASSET}.sig`(1 KiB 상한) 받기 → `verify_signed(파일, 태그, 서명, UPDATE_KEY)`.
 - **받기** = `ureq`(rustls · `platform-verifier` — OS 인증서 저장소라 사내 TLS 검사 뒤에서도). 시간 제한 연결 5초 · `latest` 10초 · 받기 120초,
   크기 상한 64 MiB(`MAX_ASSET`). 프록시는 `HTTPS_PROXY` 등 환경 변수만(Windows 시스템 프록시 · PAC 안 봄 — 확인 실패 = 지금 버전). 꺼진 네트워크면 시작이 연결 제한만큼 늦을 수 있다.
 - **교체** = (확인한) `{exe}.new` → exe → `.old` 이름 바꾸기 → `.new` → exe(실패면 `.old` 를 되돌림 · 되돌리기도 실패하면 둘 다 알림). 결과 `Outcome`(`Updated` ·
@@ -125,7 +141,7 @@ python tools/check_crates.py
   않음) 감시가 `rollback`(지금 exe → `.bad` · `.old` → 제자리) 뒤 지난 버전을 띄운다. 교체한 감시는 잠금을 먼저 놓고 새 감시를 띄운 뒤 15초 동안 지켜보다
   (`NEW_SUPERVISOR_GRACE`, R2) 새 감시가 앱을 띄우기 전에 실패로 끝나면 직접 되돌린다. 그 태그는 `update-skip.txt` 에 남겨 다시 받지 않는다(다음 태그는 받는다) — 받은 파일이 확인(실행 파일 꼴 · 서명 · 제품 · 버전)에 떨어진 태그도 같다(`Outcome::Rejected`).
   새 버전 앱이 준비되면(`instance.json` 쓴 뒤) `settled` 가 `.old` 를 지운다 — 지난 감시가 아직 `.old` 이미지로 떠 있어 못 지우면 1초마다 다시(최대 60번, 적대적 평가 R2). 다음 시작의 `clean` 은 `.new` · `.bad` 만 지운다.
-- **시험**: `crates/app/tests/update.rs`(로컬 HTTP — `update_*` · 확인은 주입, `authenticode_rejects_unsigned` = 서명 · 버전 리소스 없는 시험 exe), `real_github_latest` ·
+- **시험**: `crates/app/tests/update.rs`(로컬 HTTP — `update_*` · 확인은 주입, `authenticode_rejects_unsigned` = 서명 · 버전 리소스 없는 시험 exe, `signature_binds_file_tag_and_key` · `embedded_key_rejects_foreign_signature` · `macho_shape`), `tool_signature_matches_embedded_key`(M4) · `real_github_latest` ·
   `real_signed_release`(실제 배포처의 최신 정식 exe 를 받아 서명 · 제품 · 버전 통과 · 다른 서명자 이름 · 다른 제품 이름 · 더 높은 태그 · 한 바이트 고친 사본 실패)는 `#[ignore]` — 릴리스 뒤 `-- --ignored` 로 손으로.
 
 ## 3. 프로세스
@@ -134,7 +150,7 @@ python tools/check_crates.py
 
 | 프로세스 | 언제 생기나 | 수명 · 개수 | 하는 일 |
 |---|---|---|---|
-| `coworkAgent.exe`(인자 없음 · 환경 변수 `COWORKAGENT_SUPERVISED` 없음) — **감시 프로세스**(#1e) | 사용자 · 로그인 자동 실행 · `start` · `open`(8.10) | OS 사용자당 1개(`supervisor.lock`, #1n), 자식이 끝날 때까지 | 같은 실행 파일을 자식(주 인스턴스 또는 보조 실행)으로 띄워 기다린다. 자식이 0 으로 끝나면 함께 끝, 시작 실패 코드 3(`START_FAILED`)이면 다시 띄우지 않음, 그 밖 1초 뒤 다시(변수 = 다시 띄운 횟수) — 60초 안 3번이면 멈춤. 시작 실패 · 멈춤 = 트레이 모드는 오류 트레이(잠금 안 — 하나), 트레이 없는 모드는 사유 파일 · 코드 3. 잠금을 못 잡으면 이미 떠 있는 것 — 트레이 없는 모드 요청은 0, 인자 없는 실행은 화면 넘기기(실패 = 사유 파일 열기 · 1). 로거 · DB 없음 · 자식을 Job 에 넣지 않음. 자동 업데이트(#1y · #30 — 2.4): 트레이 모드 · 릴리스 빌드 · Windows 만 — 잠금 뒤 · 자식 전에 `update::clean` → `update::check`(확인 `update::verify`), 결과 한 줄을 `update.txt` 에 덧붙임(바꾼 감시 · 새 감시 둘 다 — 앱 `start` 가 줄마다 로그로 옮기고 지움), `Updated` 면 잠금을 놓고 새 exe 를 인자 없이 띄우고 0 |
+| `coworkAgent.exe`(인자 없음 · 환경 변수 `COWORKAGENT_SUPERVISED` 없음) — **감시 프로세스**(#1e) | 사용자 · 로그인 자동 실행 · `start` · `open`(8.10) | OS 사용자당 1개(`supervisor.lock`, #1n), 자식이 끝날 때까지 | 같은 실행 파일을 자식(주 인스턴스 또는 보조 실행)으로 띄워 기다린다. 자식이 0 으로 끝나면 함께 끝, 시작 실패 코드 3(`START_FAILED`)이면 다시 띄우지 않음, 그 밖 1초 뒤 다시(변수 = 다시 띄운 횟수) — 60초 안 3번이면 멈춤. 시작 실패 · 멈춤 = 트레이 모드는 오류 트레이(잠금 안 — 하나), 트레이 없는 모드는 사유 파일 · 코드 3. 잠금을 못 잡으면 이미 떠 있는 것 — 트레이 없는 모드 요청은 0, 인자 없는 실행은 화면 넘기기(실패 = 사유 파일 열기 · 1). 로거 · DB 없음 · 자식을 Job 에 넣지 않음. 자동 업데이트(#1y · #30 — 2.4): 트레이 모드 · 릴리스 빌드 · Windows · macOS — 잠금 뒤 · 자식 전에 `update::clean` → `update::check`(확인 `update::verify`), 결과 한 줄을 `update.txt` 에 덧붙임(바꾼 감시 · 새 감시 둘 다 — 앱 `start` 가 줄마다 로그로 옮기고 지움), `Updated` 면 잠금을 놓고 새 exe 를 인자 없이 띄우고 0 |
 | `coworkAgent.exe`(인자 없음 · 감시의 자식) — **주 인스턴스** | 감시 프로세스가 띄움 | OS 사용자당 1개(`instance.lock`), 트레이 "종료" · `/api/quit` · (트레이 없는 모드) 부모 끝까지 | 트레이 · 로컬 웹 서버 · 피어 노드 · 대화 엔진 · 실행기를 모두 담는다. 시작만으로는 브라우저를 열지 않는다(트레이 "열기"). 감시가 `COWORKAGENT_PARENT` 를 물려주면 트레이 없는 모드(8.10). 시작 실패는 사유 파일 + 코드 3(오류 트레이는 감시가) |
 | `coworkAgent.exe`(인자 없음) — 보조 실행 | 주 인스턴스가 이미 있을 때 다시 실행 | 보통 수 초(최악 약 53초) | `instance.json` 을 읽어 `POST /api/open`(브라우저 열기)을 넘기고 끝 — 300 ms 간격 최대 10번, 요청당 5초 |
 | `coworkAgent.exe <명령>` — CLI | 사용자 · 사용자 AI 에이전트가 `peers` · `ask` · `wait` · `status` · `history`, 부모 도구가 `start` · `open` · `stop`(8.10 — 감시를 떼어 띄운다) | 명령 하나(`ask` · `wait` 는 앱의 트랜잭션 판정 — 답 · 실패 · 멈춤까지, 안전판 24시간 — 8.7) | 트레이 · 잠금 · 로거 없이 주 인스턴스의 로컬 API 를 부르고 종료 코드로 끝 |

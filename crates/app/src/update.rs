@@ -2,6 +2,7 @@
 //! 더 새 버전이면 실행 파일을 받아 묻지 않고 바꾼다(지금 exe → `.old`, 새 파일 → 제자리). 받은 파일은 회사 인증서 Authenticode 서명이 유효하고 서명자가
 //! [`SIGNER`] 일 때만 바꾼다(저장소를 빼앗겨도 서명 없는 exe 는 깔리지 않는다). 어떤 실패든 바꾸지 않고 지금 버전으로 뜬다. 버전 확인은 API 가 아닌
 //! 고정 주소(`releases/latest` 넘겨주기 — 사내 공용 IP 의 API 횟수 제한).
+//! macOS 는 Authenticode 가 없어 릴리스 자산 옆의 Ed25519 서명(`{ASSET}.sig`)을 [`UPDATE_KEY`] 로 확인한다([`verify_signed`]) — 개인키는 릴리스를 올리는 PC 에만 있다.
 
 use std::io;
 #[cfg(windows)]
@@ -15,11 +16,22 @@ pub const RELEASES: &str = "https://github.com/Softcamp-SaaS-RND/coworkAgent/rel
 pub const SIGNER: &str = "SOFTCAMP CO.,LTD.";
 /// 받은 exe 의 버전 리소스 `ProductName`(`build.rs`) — 같은 회사가 서명한 다른 제품을 막는다.
 pub const PRODUCT: &str = "coworkAgent";
-/// 이 OS 의 릴리스 자산 — 없으면 확인하지 않는다(macOS 는 Phase 4).
+/// 이 OS 의 릴리스 자산 — 없으면 확인하지 않는다. macOS = universal 실행 파일 그대로(압축 아님 — 같은 폴더에 `.sig` 가 따로 있다).
 #[cfg(windows)]
 pub const ASSET: Option<&str> = Some("coworkAgent.exe");
-#[cfg(not(windows))]
+#[cfg(target_os = "macos")]
+pub const ASSET: Option<&str> = Some("coworkAgent-macos");
+#[cfg(not(any(windows, target_os = "macos")))]
 pub const ASSET: Option<&str> = None;
+/// 받은 파일 서명(Ed25519 · 64바이트 원본)의 공개키 — 짝 개인키 `~/.config/coworkAgent/update-signing.pem`(릴리스 PC · 개발자 가이드 2.4).
+/// macOS 만 쓴다([`verify_signed`]). 키를 바꾸면 이전 키로 서명한 버전은 새 키 버전을 받지 못한다(손으로 한 번 설치).
+pub const UPDATE_KEY: [u8; 32] = [
+    0x15, 0xe5, 0x6d, 0xd5, 0x81, 0xa9, 0x8e, 0x1e, 0x4c, 0xef, 0xfd, 0x76, 0xe0, 0x93, 0x04, 0x79, 0x94, 0xe9, 0x9d, 0x19, 0x89, 0xd1, 0xf9, 0xe3, 0x8a, 0x94,
+    0x24, 0xfd, 0xe5, 0x66, 0x1a, 0x42,
+];
+/// 서명 메시지 머리 — 이 용도 밖의 서명과 섞이지 않게(도메인 분리). 메시지 = 머리 + 태그 + `\n` + 파일 바이트.
+const SIGN_CONTEXT: &[u8] = b"coworkAgent-update-v1\n";
+
 /// 받는 자산 크기 상한.
 pub const MAX_ASSET: u64 = 64 << 20;
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(5);
@@ -58,13 +70,14 @@ pub fn check(base: &str, asset: &str, current: &str, skip: Option<&str>, exe: &P
         Ok(b) => b,
         Err(e) => return Outcome::Skipped(format!("{tag} 받기 실패: {e}")),
     };
-    // 이 PC 의 실행 파일 꼴(PE · 같은 아키텍처)이 아니면 바꾸지 않는다 — 200 으로 온 오류 · 로그인 페이지 · 잘린 파일이 exe 자리에 들어가 다음 실행부터
+    // 이 PC 의 실행 파일 꼴(Windows PE · macOS Mach-O — 같은 아키텍처)이 아니면 바꾸지 않는다 — 200 으로 온 오류 · 로그인 페이지 · 잘린 파일이 exe 자리에 들어가 다음 실행부터
     // 뜨지 않는 일을 막는다(서명 확인은 아님). 그래도 뜨지 못하면 감시가 되돌린다(`rollback`).
-    if !is_native_pe(&bytes) {
+    if !is_native_exe(&bytes) {
         return Outcome::Rejected(tag, "받은 파일이 이 PC 의 실행 파일이 아니다 — 바꾸지 않음".into());
     }
     let new = sibling(exe, ".new");
-    if let Err(e) = std::fs::write(&new, &bytes) {
+    if let Err(e) = std::fs::write(&new, &bytes).and_then(|()| make_executable(&new)) {
+        let _ = std::fs::remove_file(&new);
         return Outcome::Skipped(format!("{tag} 교체 실패: {e}"));
     }
     if let Err(e) = trusted(&new, &tag) {
@@ -144,6 +157,44 @@ pub fn is_native_pe(bytes: &[u8]) -> bool {
         && bytes.get(e + 4..e + 6) == Some(machine.to_le_bytes().as_slice())
 }
 
+/// 이 OS 의 실행 파일 꼴인가 — macOS 는 [`is_native_macho`], 그 밖은 [`is_native_pe`].
+pub fn is_native_exe(bytes: &[u8]) -> bool {
+    if cfg!(target_os = "macos") { is_native_macho(bytes) } else { is_native_pe(bytes) }
+}
+
+/// 이 실행 파일과 같은 아키텍처를 담은 Mach-O 인가 — universal(`FAT_MAGIC` 빅엔디언 · 각 조각 `cputype`) 또는 64비트 단일(`MH_MAGIC_64` 리틀엔디언 · `cputype`).
+pub fn is_native_macho(bytes: &[u8]) -> bool {
+    const CPU_ARM64: u32 = 0x0100_000C;
+    const CPU_X86_64: u32 = 0x0100_0007;
+    let want = if cfg!(target_arch = "aarch64") { CPU_ARM64 } else { CPU_X86_64 };
+    let word = |at: usize, big: bool| {
+        bytes.get(at..at + 4).map(|b| {
+            let a = [b[0], b[1], b[2], b[3]];
+            if big { u32::from_be_bytes(a) } else { u32::from_le_bytes(a) }
+        })
+    };
+    match word(0, true) {
+        // universal — 머리 `magic` · `nfat_arch`, 이어 조각마다 20바이트(`cputype` 첫 칸).
+        Some(0xCAFE_BABE) => {
+            let n = word(4, true).unwrap_or(0).min(16) as usize;
+            (0..n).any(|i| word(8 + i * 20, true) == Some(want))
+        }
+        Some(0xCFFA_EDFE) => word(4, false) == Some(want),
+        _ => false,
+    }
+}
+
+/// 받은 파일을 실행할 수 있게(unix 0755 — `fs::write` 는 0644). Windows 는 할 일 없음.
+fn make_executable(path: &Path) -> io::Result<()> {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o755))?;
+    }
+    let _ = path;
+    Ok(())
+}
+
 fn sibling(exe: &Path, ext: &str) -> PathBuf {
     let mut name = exe.file_name().unwrap_or_default().to_os_string();
     name.push(ext);
@@ -168,11 +219,35 @@ pub fn swap(exe: &Path) -> io::Result<()> {
     Ok(())
 }
 
-/// 받은 exe 를 바꿔도 되나 — 회사 인증서 서명([`authenticode`] · [`SIGNER`]) 다음, 서명이 덮는 버전 리소스가 이 제품 · 그 태그 버전인가([`identity`] · [`PRODUCT`]).
+/// 받은 exe 를 바꿔도 되나 — Windows: 회사 인증서 서명([`authenticode`] · [`SIGNER`]) 다음, 서명이 덮는 버전 리소스가 이 제품 · 그 태그 버전인가([`identity`] · [`PRODUCT`]).
 /// 태그만 믿으면 저장소를 빼앗은 쪽이 회사 서명된 옛 버전(업데이터 없는 1.1.1 등)을 높은 태그에 붙여 내려 깔 수 있다.
+#[cfg(windows)]
 pub fn verify(path: &Path, tag: &str) -> io::Result<()> {
     authenticode(path, SIGNER)?;
     identity(path, PRODUCT, tag)
+}
+
+/// macOS — `{RELEASES}/download/{tag}/{ASSET}.sig` 를 받아 [`verify_signed`]. 서명이 없거나(404) 틀리면 실패.
+#[cfg(not(windows))]
+pub fn verify(path: &Path, tag: &str) -> io::Result<()> {
+    /// `.sig` 크기 상한(Ed25519 서명 = 64바이트).
+    const MAX_SIG: u64 = 1024;
+    let asset = ASSET.ok_or_else(|| io::Error::from(io::ErrorKind::Unsupported))?;
+    let sig = download(&format!("{RELEASES}/download/{tag}/{asset}.sig"), MAX_SIG).map_err(|e| io::Error::other(format!("서명(.sig) 받기 실패: {e}")))?;
+    verify_signed(&std::fs::read(path)?, tag, &sig, &UPDATE_KEY)
+}
+
+/// `file` 이 `tag` 의 것이라는 Ed25519 서명 `sig` 가 `key` 로 유효한가 — 메시지 = [`SIGN_CONTEXT`] + `tag` + `\n` + `file`.
+/// 태그가 서명에 들어 있어, 서명된 옛 버전을 높은 태그에 붙여 내려 깔 수 없다(Windows `identity` 와 같은 막이).
+pub fn verify_signed(file: &[u8], tag: &str, sig: &[u8], key: &[u8; 32]) -> io::Result<()> {
+    let mut msg = Vec::with_capacity(SIGN_CONTEXT.len() + tag.len() + 1 + file.len());
+    msg.extend_from_slice(SIGN_CONTEXT);
+    msg.extend_from_slice(tag.as_bytes());
+    msg.push(b'\n');
+    msg.extend_from_slice(file);
+    ring::signature::UnparsedPublicKey::new(&ring::signature::ED25519, key)
+        .verify(&msg, sig)
+        .map_err(|_| io::Error::other(format!("서명이 맞지 않는다({tag}, 서명 {}바이트)", sig.len())))
 }
 
 #[cfg(windows)]
@@ -250,7 +325,7 @@ pub fn identity(path: &Path, product: &str, tag: &str) -> io::Result<()> {
     }
 }
 
-/// Windows 밖은 아직 확인하지 않는다(자산 없음 — [`ASSET`]).
+/// Windows 밖에는 Authenticode 가 없다(macOS 는 [`verify_signed`]).
 #[cfg(not(windows))]
 pub fn authenticode(_: &Path, _: &str) -> io::Result<()> {
     Err(io::ErrorKind::Unsupported.into())
