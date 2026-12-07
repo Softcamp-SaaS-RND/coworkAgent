@@ -1,6 +1,6 @@
 // 설정 · 연결 — 사용자 목록 · 상세 · 초대.
 import { api } from "../core/api.js";
-import { $, act, button, el, field, lead, needsRender } from "../core/dom.js";
+import { $, act, button, el, field, lead, needsRender, saveQuiet } from "../core/dom.js";
 import { state } from "../core/state.js";
 import { rowTile } from "../core/widgets.js";
 import { convClosed, convLabel } from "../logic/conv.js";
@@ -116,16 +116,26 @@ export function userDetail(p, convs) {
   model.addEventListener("change", keep);
   effort.addEventListener("change", keep);
   const acts = [
-    button(
-      "저장",
-      () =>
-        peerAct("연결 설정 저장", async () => {
-          const sent = gsDrafts.get(p.id); // 보낸 때의 고친 값 — 응답을 기다리는 사이 또 고치면 새 객체라 남는다
-          await api("PATCH", `/api/peers/${p.id}`, { model: model.value, effort: effort.value });
-          if (gsDrafts.get(p.id) === sent) gsDrafts.delete(p.id); // 저장한 값이 서버 값 — 실패면 고친 값을 그대로 둔다
-        }),
-      "primary",
-      "save",
+    Object.assign(
+      button(
+        "저장",
+        () =>
+          // 성공 = 문구 없이 단추가 잠깐 "✓ 저장됨", 실패만 상태 줄.
+          saveQuiet(
+            "peer_save",
+            "연결 설정 저장",
+            async () => {
+              const sent = gsDrafts.get(p.id); // 보낸 때의 고친 값 — 응답을 기다리는 사이 또 고치면 새 객체라 남는다
+              await api("PATCH", `/api/peers/${p.id}`, { model: model.value, effort: effort.value });
+              if (gsDrafts.get(p.id) === sent) gsDrafts.delete(p.id); // 저장한 값이 서버 값 — 실패면 고친 값을 그대로 둔다
+            },
+            "peer_msg",
+            () => loadPeers(true),
+          ),
+        "primary",
+        "save",
+      ),
+      { id: "peer_save" },
     ),
   ];
   if (!p.my_ok) acts.push(button("승인", () => peerAct("승인", () => api("POST", `/api/peers/${p.id}/approve`)), undefined, "check"));

@@ -44,6 +44,9 @@ pub(super) struct ConversationPatch {
     title: Option<String>,
     #[serde(default)]
     starred: Option<bool>,
+    /// 대화 이름 글자색 — 빈 값 = 기본.
+    #[serde(default)]
+    title_color: Option<String>,
 }
 
 /// `POST /api/conversations/{id}/read` — 화면이 받은 마지막 글 id 까지 읽음.
@@ -213,9 +216,14 @@ pub(super) async fn patch_conversation(
     Path(id): Path<i64>,
     Json(req): Json<ConversationPatch>,
 ) -> Response {
-    if req.title.is_none() && req.starred.is_none() {
-        return bad("title 또는 starred 를 준다");
+    if req.title.is_none() && req.starred.is_none() && req.title_color.is_none() {
+        return bad("title · starred · title_color 중 하나를 준다");
     }
+    let color = match req.title_color.as_deref().map(an_core::run_opts::clean_title_color) {
+        None => None,
+        Some(Ok(c)) => Some(c),
+        Some(Err(m)) => return bad(&m),
+    };
     let title = match req.title.as_deref().map(an_core::run_opts::clean_title) {
         None => None,
         Some(Ok(t)) => Some(t),
@@ -234,15 +242,49 @@ pub(super) async fn patch_conversation(
         if let Some(on) = req.starred {
             chat::set_starred(&tx, id, on)?;
         }
+        if let Some(c) = &color {
+            chat::set_title_color(&tx, id, c.as_deref())?;
+        }
         let marks = chat::marks(&tx, id)?;
         tx.commit()?;
         Ok(marks)
     })();
     match marks {
-        Ok(Some((title, starred))) => {
-            Json(json!({ "id": id, "title": title, "starred": starred })).into_response()
+        Ok(Some((title, starred, title_color))) => {
+            Json(json!({ "id": id, "title": title, "starred": starred, "title_color": title_color })).into_response()
         }
         Ok(None) => fail(io::Error::new(io::ErrorKind::NotFound, "없는 대화")),
+        Err(e) => db_fail(e),
+    }
+}
+
+#[derive(Deserialize)]
+pub(super) struct MemoBody {
+    memo: String,
+}
+
+/// `GET /api/conversations/{id}/memo` — 대화 메모(이 PC 에만) `{memo}`(없으면 null).
+pub(super) async fn get_memo(State(chat): State<Arc<Chat>>, Path(id): Path<i64>) -> Response {
+    match chat::memo(&chat.db(), id) {
+        Ok(Some(m)) => Json(json!({ "memo": m })).into_response(),
+        Ok(None) => fail(io::Error::new(io::ErrorKind::NotFound, "없는 대화")),
+        Err(e) => db_fail(e),
+    }
+}
+
+/// `PUT /api/conversations/{id}/memo {memo}` — 메모 쓰기(공백뿐 = 지움, 4000자 넘으면 400). 상대에 보내지 않는다. 응답 `{memo}`.
+pub(super) async fn put_memo(
+    State(chat): State<Arc<Chat>>,
+    Path(id): Path<i64>,
+    Json(req): Json<MemoBody>,
+) -> Response {
+    let memo = match an_core::run_opts::clean_memo(&req.memo) {
+        Ok(m) => m,
+        Err(m) => return bad(&m),
+    };
+    match chat::set_memo(&chat.db(), id, memo.as_deref()) {
+        Ok(true) => Json(json!({ "memo": memo })).into_response(),
+        Ok(false) => fail(io::Error::new(io::ErrorKind::NotFound, "없는 대화")),
         Err(e) => db_fail(e),
     }
 }
@@ -349,6 +391,14 @@ pub(super) async fn leave_conversation(State(chat): State<Arc<Chat>>, Path(id): 
 }
 
 /// 대화 삭제 — 나가기 + 이 PC 의 대화 · 글 · 딸린 항목. 204. 없는 대화 404 · 도는 실행이 있으면 409.
+/// 페어링 해제 상대의 대화 기록 지우기(이 PC 에만) — 204, 페어링된 상대 · 실행 중 409.
+pub(super) async fn forget_unpaired(State(chat): State<Arc<Chat>>, Path(id): Path<i64>) -> Response {
+    match chat.forget_unpaired(id) {
+        Ok(_) => StatusCode::NO_CONTENT.into_response(),
+        Err(e) => fail(e),
+    }
+}
+
 pub(super) async fn delete_conversation(State(chat): State<Arc<Chat>>, Path(id): Path<i64>) -> Response {
     match chat.delete_conversation(id) {
         Ok(()) => StatusCode::NO_CONTENT.into_response(),

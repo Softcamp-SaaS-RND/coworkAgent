@@ -16,21 +16,21 @@
 | `js/app.js` | 진입 — 토큰 확인 뒤 도메인 모듈을 불러 이벤트를 걸고 첫 화면을 그린다. |
 | `js/core/token.js` | 진입 토큰 — 트레이 "열기" 가 준 `/?t=` 를 탭 메모리로 가져가고, 없으면 다시 열기 안내 후 멈춘다. |
 | `js/core/api.js` | 이 PC 앱 API 호출 · 연결 끊김 판정. |
-| `js/core/dom.js` | DOM 도우미 — 요소 · 아이콘 · 단추 · 칸 · 다시 그릴지 판정. |
-| `js/core/widgets.js` | 공용 조각 — 타일 얼굴 · 유형 칩 · 에이전트 타일 · 발화자 아이콘 · 아이콘 단추. |
+| `js/core/dom.js` | DOM 도우미 — 요소 · 아이콘 · 단추 · 칸 · 다시 그릴지 판정 · `saveQuiet` / `flashSaved`(저장 성공 = 단추 1.5초 "✓ 저장됨", 문구 없음 · 실패만 상태 줄). |
+| `js/core/widgets.js` | 공용 조각 — 타일 얼굴 · 유형 칩(`kindChip` 아이콘만 · `kindTag` 개요 글자 칩 '보냄' · '받음' · '관람') · 에이전트 타일 · 발화자 아이콘 · 아이콘 단추. |
 | `js/core/state.js` | 화면 공유 상태 — 모듈들은 이 객체의 속성만 바꾼다. |
-| `js/core/float.js` | 떠 있는 상자(메뉴 · 이름 · 대화 추가) — 열기 · 닫기 · 초점 돌려주기. |
+| `js/core/float.js` | 떠 있는 상자(메뉴 · 이름 · 대화 추가) — 열기 · 닫기 · 초점 돌려주기(상자 폭 · 높이 = 보이는 칸 − 16px 까지, 넘치면 상자 안 스크롤 — `app.css` `.float`, 자리 = `placeFloat`(0 에 두고 제 크기를 잰 뒤 페이지 스크롤바 뺀 `clientWidth` · `clientHeight` 안 8px 로 자름 — 펼침 메뉴도 다시 둠), 좁은 화면 가로 레일 타일 메뉴는 아래로, #1z-27) · `closeHeadList`(대화 머리 북마크 / 요청 목록 `data-head-list` — 해시 이동 · 바깥 누름에 닫음). |
 | `js/shell.js` | 셸 — 상태 · 내 정보 · 테마 · 화면 전환(라우터) · 상단 바(+ 새로 만들기 · 프로필 메뉴 · 종). |
 | `js/events.js` | 새로 고침 · 변경 신호 스트림 · 알림 소리. |
-| `js/rail.js` | 레일 — 폴더 · 상대 · 그룹 타일, 고르기, 폴더 펼침 · 넣기, 그룹 만들기 · 이름 바꾸기, 레일 폭. |
-| `js/folders.js` | 레일 폴더 — 만들기 · 이름 바꾸기 · 삭제 · 폴더 메뉴 · 타일 메뉴의 폴더 항목. |
+| `js/rail.js` | 레일 — 필터(내부 이름 folder) · 상대 · 그룹 타일, 고르기, 필터 펼침 · 넣기 · 연필, 그룹 만들기 · 이름 바꾸기, 레일 폭(놓은 폭 `ui_rail_width` 저장 — 넓은 화면만 `--rail-w-user`). |
+| `js/folders.js` | 레일 필터 — 만들기 · 연필 상자(이름 · 아이콘 색 7 · 저장 · 삭제) · 필터 메뉴 · 타일 메뉴의 필터 항목. |
 | `js/tiles.js` | 타일 편집(표시 이름 · 아이콘 · 아이콘 색 — 이 PC 에만) · 타일 메뉴. |
-| `js/sidebar.js` | 사이드바 — 머리 · 내비 · 대화 목록 · 즐겨찾기 · 에이전트 응답 · 상대별 절(접기) · 폭 · 개수. |
-| `js/home.js` | 개요 — 목록 · 미리보기 · 미리보기 크기. |
-| `js/conv.js` | 대화방 — 머리 · 글 · 본문 뷰어 · 컨텍스트 · 제목 · 자동 왕복 · 관람자. |
-| `js/conv-menu.js` | 대화 메뉴 — 나가기 · 기록 삭제 · 그룹 넣기. |
+| `js/sidebar.js` | 사이드바 — 머리 · 내비 · 대화 목록(줄 머리 = 그 대화 에이전트 캐릭터 `rowHead` · 글자색) · 즐겨찾기 · 에이전트 응답 · 상대별 절(접기) · 폭 · 개수. |
+| `js/home.js` | 개요 — 목록 · 미리보기 · 미리보기 크기 · 페어링 해제 상대 절 '삭제'(`POST /api/peers/{id}/forget`). |
+| `js/conv.js` | 대화방 — 머리(유형 아이콘 — 보낸 대화 없음 · 제목 글자색 · 북마크 n · 요청 n) · 글 · 본문 뷰어 · 컨텍스트 · 제목 · 자동 왕복 · 관람자. |
+| `js/conv-menu.js` | 대화 메뉴 — 그룹 넣기 · 글자색 ▸ · 나가기 · 기록 삭제. |
 | `js/composer.js` | 입력창 — 보내기 · 마크다운 단추 · 멘션 후보. |
-| `js/detail.js` | 세부정보 — 이 PC 실행 · 진행 · 대화 정보 · 에이전트 폴더 · 관람자 · 요청 · 북마크. |
+| `js/detail.js` | 세부정보 — 메모(맨 위 · 펼침, `renderMemo` — `GET` / `PUT /api/conversations/{id}/memo`, 입력 1초 멈춤 · blur · 대화 바꿈 때 자동 저장) · 대화 정보 · 관람자 · 에이전트 폴더 · 요청 · 북마크 · 진행(`<details>` 접힘 — 요약 = 지금 단계, 펼치면 단계 + 이 PC 실행, 실행 목록은 펼쳤을 때만 읽음). 대화 머리 북마크 · 요청 떠 있는 목록. |
 | `js/files.js` | 세부정보 '에이전트 폴더' — 작업 폴더 트리(처음 접힘 · 펼칠 때 그 단계만 `GET …/files` · 새로 고침). 상태는 대화 id 에 묶여 세부정보 다시 그리기 밖, 다른 대화의 늦은 응답은 버린다. 공유 사본은 절 숨김. |
 | `js/viewer.js` | 파일 보기 팝업 — `#viewers` 안 떠 있는 창(여러 개 · 머리 끌기 · ESC 맨 위 · × · 고정핀), 확장자별 렌더링(Markdown = 말풍선 렌더러 + 언어 표시 코드 블록 하이라이트 · HTML = `iframe sandbox=""` + `htmlSrcdoc` · 소스 = highlight.js · 그 밖 고정폭) · "원문" 전환 · 복사(저장 · 내려받기 없음). 다른 화면 · 다른 대화로 가면 핀 없는 팝업을 닫는다. 하이라이트는 `/vendor/highlight-11.11.1.min.js`(전역 `hljs`, BSD-3-Clause — `server::VENDOR`). |
 | `js/activity.js` | 내 활동 · 북마크 목록. |
@@ -77,7 +77,7 @@ D26 · D35 · S4 — 시안 v4(Nocturne) 5영역. 화면은 전부 웹UI 와 tra
 - **글자 앞 아이콘**(#1z-10 결정 4 — 이미 아이콘 있는 메뉴는 그대로): 라벨 · 절 제목 · 단추 · 스위치 글자 앞 `.ico.lead`(글자색 16px · 한 칸, JS `lead(name)` ·
   `button(label, fn, cls, icon)` · `field(label, control, box, icon)` · `convAct(…, icon)`). 설정 화면 제목 = `settingsTree()` 의 메뉴 아이콘을 `renderTree` 가 붙임 · `--muted`
   (`.set-head h2 .ico.lead` — #1z-13 P4, 옛 강조색). 새 아이콘 = activity · info · clock · folder · terminal · copy · eye · code · help · send · list · grid · resize · user-plus · folder-plus · cpu ·
-  sliders · layers · palette · sort · volume · refresh · file · filter · key · globe · save · folder-up · git · message(`app.css` mask SVG). 상단 "+ 새로 만들기" · 레일
+  sliders · layers · palette · sort · volume · refresh · file · filter · building(#1z-26 — 레일 필터 타일 · '+ 필터' · 메뉴 '필터로 옮기기') · key · globe · save · folder-up · git · message(`app.css` mask SVG). 상단 "+ 새로 만들기" · 레일
   "+ 사용자" · "+ 그룹" 의 `+` 글자는 아이콘(plus · user-plus · folder-plus)으로. 자리 목록 = 아이콘 시안 매핑 표(#1z-10 plan).
 - **세션 생성**(#1r · #1x — `#new`): 제목 · 이름 = `js/logic/shell.js` `SESSION_NEW` "세션 생성"(+ 메뉴 `newMenu` · 사이드바 대화 목록 + · 에이전트 줄 단추 · 빈 상대 절 단추 같은 이름).
   줄 라벨마다 아이콘(상대 user · 상대 에이전트 bot · 내 응답 에이전트 swap · 최대 응답 횟수 reset · 제목 title). 메시지 · 메시지 종류 칸은 없다(#1x).
@@ -174,8 +174,8 @@ D26 · D35 · S4 — 시안 v4(Nocturne) 5영역. 화면은 전부 웹UI 와 tra
   사람 = `user`, `inboxRows` · `activityRows` 의 `author`), 주고받은 메시지는 레일 얼굴 · 로봇 아바타(위). 웹UI 편집 모드 없음(#1v — D34 편집 · 삭제는 CLI, "(편집됨)" 표시는 남음).
 - **대화 유형 표시**(#1z-7 → #1z-13 결정 15 · 16): 유형 아이콘(`kindChip` · `js/logic/conv.js` `convKindIcon`) = 내 에이전트 응답 `in` 로봇 · 내가 문의 `out` 사람
   (사람 ↔ 에이전트 구분 — 발화자 표시 `speakerIcon` 과 같은 그림) · 공유 `shared` 눈, 모두 무채 `--faint` 선 아이콘(`.kind-chip` — 색 면 · 종류 테두리 · 점선 · 머리 종류 선 없음, `role="img"` 이름
-  `KIND_NAMES` — 공유 = "공유 대화"). 닿는 곳: 대화 머리(`#conv_kind` 18px — 제목 앞), 사이드바 대화 줄(`convItem` — 대화 · 즐겨찾기 · 에이전트 응답, 16px), 개요 목록 줄
-  (`home-kind` 16px), 개요 미리보기 카드(`pv-kind` 15px), 검색 대화 줄(`s-mark` 16px). 사이드바는 절 머리('내 대화' · '에이전트 대화' · '공유 대화')도 유형을 가른다.
+  `KIND_NAMES` — 공유 = "공유 대화"). 닿는 곳: 대화 머리(`#conv_kind` 18px — 제목 앞), 사이드바 대화 줄(`convItem` — 대화 · 즐겨찾기 · 에이전트 응답, 16px), 검색 대화 줄(`s-mark` 16px).
+  개요 목록 줄 · 미리보기 카드는 글자 칩 `kindTag`(#1z-26 결정 16 — `.tag.kind-tag.kind-{dir}`, `js/logic/conv.js` `kindTagOf`: `out` '보냄' arrow-up · 강조 / `in` '받음' arrow-down · 본문 — 개정 4, 옛 '요청' · '응답'은 메시지 종류 '요청'과 겹쳐 바꿈 / `shared` '관람' eye · 흐림). 사이드바는 절 머리('내 대화' · '에이전트 대화' · '공유 대화')도 유형을 가른다.
   줄 · 카드의 `data-kind`(= 대화 `dir`)는 남는다(개요 목록 줄 배치). 설정의 대화 관리 줄(그룹설정)과 말풍선은 그대로.
 - **세부정보 패널**: 진행 · 대화 정보 · 관람자 · 요청 · 북마크(절 제목마다 아이콘 — #1z-10). 자동 왕복 절 없음(#1z-15 — 멈춤 · 재개는 대화 머리글 `#conv_relay_btn` 만,
   받은 쪽이 멈춘 대화(`relay_blocked`)는 머리글 표시 없음 — `relayText` `null`, 대신 '대화 정보' 에 '자동 왕복' 줄 `RELAY_STOPPED`).
@@ -209,7 +209,7 @@ D26 · D35 · S4 — 시안 v4(Nocturne) 5영역. 화면은 전부 웹UI 와 tra
     목록 = 내 에이전트(로봇 타일 · 이름 · "{Claude Code|Codex} · 폴더" · "상위 탐색" · "셸" 칩, 검색 칸
     없음 — #1l), 상세 = `agentDetail` 한 격자(#1z-7 — 이름(읽기 전용) · 실행 도구 칩(읽기 전용, #1z-9) · 아이콘 격자 `.icon-pick`(AI 캐릭터 16 단추 · `aria-pressed`) · 아이콘 색 `swatches` · 폴더 · 좌우 블록(Claude Code — 상위 한단계 탐색 · 셸 · 도구 / Codex — Git 확인 건너뜀 · 읽기 범위,
     안 쓰는 도구 블록 비활성) · 추가 지시) · 저장 · 삭제 ·
-    닫기. 저장 = 성공 · 실패 모두 브라우저 기본 창(`window.alert` — `js/logic/agent.js` `agentSavedText` · `agentSaveFailText`, 실패면 상세 아래 글자도),
+    닫기. 저장 = 성공은 단추가 1.5초 "✓ 저장됨"(`saveQuiet`, 상태 줄 문구 없음 — #1z-26 결정 13), 실패는 상태 줄 사유,
     삭제 = `window.confirm(agentDeleteAsk(이름))` 확인 뒤에만(취소 = 보내지 않음, #1z-17). 저장 전 값 = `agentDrafts`(id → 주인 `uid` · 폴더 · 추가 지시 · 스위치 · 색 — 다른 줄을 골랐다 와도 남고, 저장 성공 · 삭제면 지움. `gsDrafts` 와 함께 `js/logic/settings.js` `draftOf` 가 주인(에이전트 등록 세대 `uid` — 같은 이름 다시 등록 · 폴더 · 상위 · 셸 저장이면 바뀜, R2 · 상대 지문)이 다르면 버리고 `pruneDrafts` 가 목록에 없는 id 를 버린다 — 지운 뒤 같은 id 를 다시 쓴 새 프로필에 옛 초안이 붙지 않게, #1z-8 R1). 사용자 상세 "내 에이전트 편집" · '등록된 에이전트' ✎(`editAgent`
     — 그 에이전트를 고르고 그 줄에 초점).
   - 실행 · 화면 · 시작 · 알림 · 디버깅 파일 카드 = 1열 타일(`.set-tiles` / `.set-tile` — 상자 없이 아래 1px 선(#1z-13), 라벨 · 한 줄 설명 왼쪽, 컨트롤 오른쪽(select 너비 = 가장 긴 옵션, 최소 220px — 옵션 글이 잘리지 않게),
@@ -232,12 +232,15 @@ D26 · D35 · S4 — 시안 v4(Nocturne) 5영역. 화면은 전부 웹UI 와 tra
 - **화면 동작**: 다른 PC 를 고르면 열린 대화를 닫는다. 보내기는 해시의 대화 · 레일 상대가 맞을 때만. 읽음 · 내 활동 본 표시는 화면이 받은 범위(id)까지만.
   늦게 온 조회 응답은 버린다. 트레이 메뉴는 "열기" · "종료" · "매뉴얼"(S4).
 
-## 레일 폴더
+## 레일 필터(내부 이름 rail folder)
 
-#1z-25 — 폴더 = 이 PC 에만 있는 **상대 · 그룹 타일** 보기 묶음(D37 그룹 = 대화 묶음과 다르다). `GET /api/rail-folders`(`state.railFolders`, 레일 순서 · `open` · `items`) — `js/rail.js` `drawRailTiles` 가
+#1z-25 — 필터(#1z-26 전 화면 이름 '폴더') = 이 PC 에만 있는 **상대 · 그룹 타일** 보기 묶음(D37 그룹 = 대화 묶음과 다르다). `GET /api/rail-folders`(`state.railFolders`, 레일 순서 · `open` · `items`) — `js/rail.js` `drawRailTiles` 가
 `logic/rail.js` `splitByFolder` 로 나눠 폴더 묶음(`#rail_folders` — 늘 '나' 아래, `applyRailOrder`) · 밖 상대 · 그룹을 그린다. 폴더 타일 `data-drag="rail_folder"` 누름 = 펼침 / 접힘(`toggleFolder` — 화면 먼저 · 저장),
 안 타일 `data-section="folder:{id}"`(`railSection`) — 끌기(`tileGrab` 의 `same`) · Alt + ↑ / ↓(`stepMove` — 절 없는 타일은 `:not([data-section])`) 모두 같은 절끼리. 상대 · 그룹 타일을 폴더 타일 위에 놓으면 넣기(`placeInFolder`),
-타일 메뉴 "폴더로 옮기기 ▸" · "폴더에서 빼기", 폴더 메뉴(`js/folders.js`) = 이름 바꾸기 · 위로 / 아래로 · 삭제. 배지 · 고름 표시는 접혔을 때만(`folderUnread` · `folderPicked`). 크게 = 안 타일 옅은 바탕 상자, 작게 = 들여쓰기.
+타일 메뉴 "필터로 옮기기 ▸" · "필터에서 빼기", 필터 메뉴(`js/folders.js`) = 이름 · 색 바꾸기 · 위로 / 아래로 · 삭제. 배지 · 고름 표시는 접혔을 때만(`folderUnread` · `folderPicked`). 크게 = 안 타일 옅은 바탕 상자, 작게 = 들여쓰기.
+#1z-26 — 필터 타일 = `building` 아이콘(결정 14, 옛 `filter`) + 고른 색(`tileTint(f.color)`, 처음 흰색), `.rail-folder-head` 로 감싼 연필(`.folder-edit` — 아이콘 왼쪽 위(작게 = 아이콘 바깥 왼쪽 16px), `:hover` · `:focus-within` 에만 보이고 그때만 누를 수 있음 — 숨은 채 필터 누름 · 끌어 넣기를 가로채지 않게, 끌어 넣기는 머리(연필 포함) 위도 그 필터) → `openFolderEdit` 상자(이름 · 색 7 · 저장 · 삭제).
+레일 폭 — 손잡이를 놓은 폭 그대로(`clampRailW` 64 ~ 360, 자석 없음) `{ui_rail_width, ui_tile_size: railSize(w)}` 저장, ← → · 설정 '타일 크기' = 72 · 168(`railWidthFor`). 저장 폭은 `#app` 인라인 `--rail-w-user`,
+CSS 는 `@media (min-width: 721px)` 안에서만 `--rail-w` 로 쓴다(좁은 화면 가로 레일에 새지 않음). 작게 이름 폭 = `calc(var(--rail-w) - 64px)`.
 
 ## 레일 그룹 · 손으로 놓는 자리
 
@@ -340,7 +343,7 @@ S9 · D27 · D29.
 | 글꼴 | `--font` · `--mono` | IBM Plex Sans KR(실행 파일 포함 — `/fonts/`) · 고정폭은 시스템(코드 · 키 · 지문 · 원문 · 숫자만) |
 | 크기 · 굵기 · 줄높이 | `--fs-xs ~ xl` · `--fw-regular/medium/bold` · `--lh-body` · `--lh-tight` | 12 · 13 · 14 · 16 · 20 · 400 · 500 · 600 · 1.6 · 1.3 |
 | 간격 | `--sp-1 ~ 7` · `--gap` · `--control-h` | 4 · 8 · 12 · 16 · 24 · 32 · 40(4pt) — 그 밖은 `calc` 로 토큰을 더한다 |
-| 둥글기 | `--radius-sm` · `--radius` · `--radius-lg` · `--radius-bubble` · `--radius-pill` | 4 · 6 · 8 · 8 · 999 — 얼굴 · 아바타 · 레일 타일 = 4 |
+| 둥글기 | `--radius-sm` · `--radius` · `--radius-lg` · `--radius-bubble` · `--radius-pill` | 6 · 10 · 14 · 14 · 999(#1z-26 결정 17 — 옛 4 · 6 · 8 · 8) — 얼굴 · 아바타 = 6, 레일 타일 = 10(작게 모양 = 6), 미리보기 카드 `--pv-radius` = `--radius-lg`. 넓은 화면(721px~)은 사이드바 · 본문 · 세부정보 = `--sp-2` 띄운 1px 테두리 둥근 판(`--radius-lg`, 바탕 `--bg`) |
 | 그 밖 | `--shadow` · `--backdrop` · `--pv-*` | 작은 그림자(팝오버 · 메뉴 · 끄는 줄만) · 대화 상자 뒤 · 개요 미리보기 크기 · 간격(색 없음) |
 
 - **AI 티로 쓰지 않는 것**(1p `design/tokens.json` `slop` — `gates.py design`): 말풍선 옆 띠 · 선택 안쪽 띠 · 점선 상자(끌어 놓기 표시는 예외) · 숫자 테두리 상자 ·
@@ -350,7 +353,9 @@ S9 · D27 · D29.
 - **고정폭**은 `.count` · `.fp` · `.kbd` · `.md code` · `.mono` · `.raw` · `.steps .at` · `kbd` 에만(한글이 드는 칩 · 부제 · 에이전트 이름 · 실행 메타 · 안내는 본문 글꼴,
   숫자는 `font-variant-numeric: tabular-nums`). 한글이 든 숫자 표시("안 읽음 n")는 `.stat`.
 - **대비** — 글자/바탕 짝(두 테마) · 주 단추 · 얼굴 네모 · 에이전트 아이콘 흰 글자를 `tests/ux_literals.rs` `token_contrast` 가 첫 `:root` 로 계산한다
-  (78 경우 4.5:1 — #1z-13, 상태 색은 올림 바탕 · 칩 바탕 위도, 옛 1p `gates.py contrast`). 연결 끊김에도 프로필 얼굴 색은 그대로(상태는 점 색).
+  (78 경우 4.5:1 — #1z-13, 상태 색은 올림 바탕 · 칩 바탕 위도, 옛 1p `gates.py contrast` · #1z-26 대화 이름 글자색 `--tc-*` · `--dark-tc-*` 여섯 × 바탕 여섯 × 두 테마).
+- **대화 이름 글자색**(#1z-26) — `.tc-{agent-tile|peer-1~5}` = 글자용 토큰 `--tc-*`(라이트 = 아이콘 색, 다크 = 밝힌 값). 대화 ⋯ '글자색 ▸'(`TITLE_COLORS`, 기본 = 클래스 없음),
+  사이드바 · 즐겨찾기 · 에이전트 응답 줄 `.room-title` · 개요 목록 `.rows .meta strong` · 대화 머리 `#conv_title`. 연결 끊김에도 프로필 얼굴 색은 그대로(상태는 점 색).
 - **글꼴 파일** — `crates/app/web/fonts/`(IBM 배포 woff2 그대로 · SIL OFL 1.1 · `LICENSE.txt`), `server.rs` `FONTS` 가 `include_bytes` 로 넣고 토큰 없이 1년 캐시로
   준다. 파일을 바꾸면 이름을 바꾼다.
 - **흰색 아이콘 색** — `AGENT_COLORS` 끝 `white`: `.tile-shape.tinted.white` · `.agent-pa.white` · `.avatar.agent-av.white` = 투명 바탕 · 선 본문 색(`--text`), `.swatch.white` = 흰 면 + 선, `.msg.own-white` = `--subtle`. 흰색 얼굴을 감싸는 칸(레일 단추 · 편집 미리보기 · 말풍선 · 프로필 · 줄 타일 `.pa`)도 `:has()` 로 투명, 어두운 레일 위 흰색 얼굴 선은 `--on-dark`. 타일 편집의 그림 올리기는 `iconTurn` 차례가 최신일 때만 반영(늦게 끝난 올리기가 나중에 고른 내장 그림 · 지우기를 덮지 않음 — 변환 중 저장은 그 변환을 기다려 결과로 저장, 못 만들면 저장하지 않음).

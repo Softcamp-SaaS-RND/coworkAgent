@@ -230,7 +230,7 @@ fn literals_only_in_root() {
     );
 }
 
-/// `var(--이름)` 은 CSS 어딘가에서 선언된 이름이다 — 철자가 틀리면 값이 조용히 빠진다(`--side-w` 는 app.js 가 넣는다).
+/// `var(--이름)` 은 CSS 어딘가에서 선언된 이름이다 — 철자가 틀리면 값이 조용히 빠진다(`--side-w` · `--rail-w-user` 는 화면 스크립트가 넣는다).
 #[test]
 fn every_var_is_declared() {
     let css = strip_comments(CSS);
@@ -251,7 +251,7 @@ fn every_var_is_declared() {
             let name = &css[i + 4..];
             &name[..name.find([')', ',']).unwrap_or(name.len())]
         })
-        .filter(|n| *n != "--side-w" && !declared.contains(&n.trim()))
+        .filter(|n| !["--side-w", "--rail-w-user"].contains(n) && !declared.contains(&n.trim()))
         .collect();
     assert!(missing.is_empty(), "선언 없는 토큰: {missing:?}");
 }

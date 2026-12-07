@@ -1,7 +1,7 @@
 // 공용 조각 — 타일 얼굴 · 유형 칩 · 에이전트 타일 · 발화자 아이콘 · 아이콘 단추.
 import { el, ico } from "./dom.js";
 import { agentColor, agentIconUrl } from "../logic/agent.js";
-import { KIND_NAMES, convKindIcon } from "../logic/conv.js";
+import { KIND_NAMES, convKindIcon, kindTagOf } from "../logic/conv.js";
 import { speakerIcon } from "../logic/message.js";
 import { TILE_ICON_PREFIX, meTint, tileIconUrl, tileTint } from "../logic/peer.js";
 
@@ -10,6 +10,12 @@ import { TILE_ICON_PREFIX, meTint, tileIconUrl, tileTint } from "../logic/peer.j
 export function kindChip(c, cls) {
   const n = convKindIcon(c);
   return n ? el("span", { class: `${cls} kind-chip`, role: "img", "aria-label": KIND_NAMES[c.dir] }, ico(n)) : "";
+}
+
+/// 개요 유형 칩 — '보냄' · '받음' · '관람' 글자 + 아이콘(색이 다른 작은 칩, `.kind-tag.kind-{방향}`). 읽는 이름 = 유형 이름.
+export function kindTag(c) {
+  const t = kindTagOf(c);
+  return t ? el("span", { class: `tag kind-tag kind-${c.dir}`, title: KIND_NAMES[c.dir] }, ico(t.icon), t.text) : "";
 }
 
 /// 에이전트 타일 — 고른 아이콘 색 바탕 + AI 캐릭터 아이콘(열쇠가 세트 밖 · 없으면 로봇). 상대 에이전트는 색을 받지 않아 기본 색.

@@ -128,6 +128,40 @@ pub fn set_title(conn: &Connection, id: i64, title: Option<&str>) -> rusqlite::R
     )? == 1)
 }
 
+/// 대화 이름 글자색(`None` = 기본, 이 PC 에만 — 상대에 알리지 않는다). 값 검증은 [`crate::run_opts::clean_title_color`]. 없는 대화면 `false`.
+pub fn set_title_color(conn: &Connection, id: i64, color: Option<&str>) -> rusqlite::Result<bool> {
+    Ok(conn.execute(
+        "UPDATE conversations SET title_color = ?2 WHERE id = ?1",
+        params![id, color],
+    )? == 1)
+}
+
+/// 대화 메모(이 PC 에만 — 상대 · 관람자에 보내지 않는다). 대화가 없으면 `None`, 메모가 없으면 `Some(None)`.
+pub fn memo(conn: &Connection, id: i64) -> rusqlite::Result<Option<Option<String>>> {
+    conn.query_row("SELECT memo FROM conversations WHERE id = ?1", [id], |r| r.get(0))
+        .optional()
+}
+
+/// 대화 메모 쓰기(`None` = 지움). 값 검증은 [`crate::run_opts::clean_memo`]. 나간 대화 · 공유 사본에도 쓴다(이 PC 의 기록). 없는 대화면 `false`.
+pub fn set_memo(conn: &Connection, id: i64, memo: Option<&str>) -> rusqlite::Result<bool> {
+    Ok(conn.execute("UPDATE conversations SET memo = ?2 WHERE id = ?1", params![id, memo])? == 1)
+}
+
+/// 그 상대 id 의 대화를 이 PC 에서 모두 지운다(페어링 해제된 상대 — 상대 행이 없을 때만 부른다). 대화마다 [`delete_conversation`] 뒤
+/// 그 id 앞 남은 보낼 행 · 묘비도 지운다(받을 상대가 없고, 상대 id 는 다시 쓰이지 않는다). 지운 대화 수.
+pub fn forget_peer_convs(conn: &Connection, peer_id: i64) -> rusqlite::Result<usize> {
+    let ids: Vec<i64> = conn
+        .prepare("SELECT id FROM conversations WHERE peer_id = ?1")?
+        .query_map([peer_id], |r| r.get(0))?
+        .collect::<rusqlite::Result<_>>()?;
+    for id in &ids {
+        delete_conversation(conn, *id)?;
+    }
+    conn.execute("DELETE FROM outbox WHERE peer_id = ?1", [peer_id])?;
+    conn.execute("DELETE FROM left_convs WHERE peer_id = ?1", [peer_id])?;
+    Ok(ids.len())
+}
+
 /// ★ 켜기 · 끄기(이 PC 에만 — 상대에 알리지 않는다). 이미 켜져 있으면 켠 시각은 그대로. 없는 대화면 `false`.
 pub fn set_starred(conn: &Connection, id: i64, on: bool) -> rusqlite::Result<bool> {
     Ok(conn.execute(
@@ -136,12 +170,15 @@ pub fn set_starred(conn: &Connection, id: i64, on: bool) -> rusqlite::Result<boo
     )? == 1)
 }
 
-/// 이 PC 에서 붙인 표시 — (붙인 제목, ★). 없는 대화면 `None`.
-pub fn marks(conn: &Connection, id: i64) -> rusqlite::Result<Option<(Option<String>, bool)>> {
+/// 이 PC 에서 붙인 표시 — (붙인 제목, ★, 글자색).
+pub type Marks = (Option<String>, bool, Option<String>);
+
+/// 이 PC 에서 붙인 표시([`Marks`]). 없는 대화면 `None`.
+pub fn marks(conn: &Connection, id: i64) -> rusqlite::Result<Option<Marks>> {
     conn.query_row(
-        "SELECT title, starred_at IS NOT NULL FROM conversations WHERE id = ?1",
+        "SELECT title, starred_at IS NOT NULL, title_color FROM conversations WHERE id = ?1",
         [id],
-        |r| Ok((r.get(0)?, r.get(1)?)),
+        |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
     )
     .optional()
 }
@@ -380,7 +417,8 @@ pub fn summaries(conn: &Connection) -> rusqlite::Result<Vec<Summary>> {
            (SELECT author FROM messages WHERE conversation_id = c.id AND author <> 'context' ORDER BY lc DESC, uuid DESC LIMIT 1),
            (SELECT mine FROM messages WHERE conversation_id = c.id AND author <> 'context' ORDER BY lc DESC, uuid DESC LIMIT 1),
            (SELECT agent FROM messages WHERE conversation_id = c.id AND author <> 'context' ORDER BY lc DESC, uuid DESC LIMIT 1),
-           (SELECT via FROM messages WHERE conversation_id = c.id AND author <> 'context' ORDER BY lc DESC, uuid DESC LIMIT 1)
+           (SELECT via FROM messages WHERE conversation_id = c.id AND author <> 'context' ORDER BY lc DESC, uuid DESC LIMIT 1),
+           c.title_color
          FROM conversations c
          ORDER BY coalesce((SELECT max(created_at) FROM messages WHERE conversation_id = c.id), c.created_at) DESC,
            coalesce((SELECT max(id) FROM messages WHERE conversation_id = c.id), 0) DESC, c.id DESC"
@@ -420,6 +458,7 @@ pub fn summaries(conn: &Connection) -> rusqlite::Result<Vec<Summary>> {
                     })
                 }
             },
+            title_color: r.get(CONV_N + 12)?,
         })
     })?
     .collect()

@@ -118,11 +118,21 @@ export function membershipDiff(now, picked) {
   };
 }
 
-/// 레일 폭(손잡이 끌기) — 끄는 동안 `min` ~ `max`, `split` 이상이면 작은 아이콘, 놓으면 `normal`(크게) · `small`(작게) 폭으로 맞춘다.
-export const RAIL_W = { normal: 72, small: 168, split: 120, min: 64, max: 240 };
+/// 레일 폭(손잡이 끌기) — `min` ~ `max`, `split` 이상이면 작은 아이콘. 놓은 폭 그대로 저장한다. `normal`(크게) · `small`(작게) = ← → 키 · 설정 '타일 크기' 의 폭.
+export const RAIL_W = { normal: 72, small: 168, split: 120, min: 64, max: 360 };
 
 export function railSize(w) {
   return w >= RAIL_W.split ? "small" : "normal";
+}
+
+/// 끈 폭 → 저장할 폭(정수 px, `min` ~ `max` 로 자름).
+export function clampRailW(w) {
+  return Math.min(RAIL_W.max, Math.max(RAIL_W.min, Math.round(w)));
+}
+
+/// 타일 크기의 기본 폭(← → 키 · 설정 '타일 크기').
+export function railWidthFor(size) {
+  return size === "small" ? RAIL_W.small : RAIL_W.normal;
 }
 
 /// 레일 폴더 — 타일(종류 · id)이 든 폴더 id(없으면 `null`).
@@ -155,11 +165,11 @@ export function folderPicked(part, railPeer, railGroup) {
   return part.peers.some((p) => p.id === railPeer) || part.groups.some((g) => g.id === railGroup);
 }
 
-/// 폴더 이름 미리 거르기(서버가 정본) — 앞뒤 공백 뺀 1 ~ 40자 · 같은 이름 없음(`except` = 이름 바꾸는 그 폴더 id). 맞으면 `null`.
+/// 필터 이름 미리 거르기(서버가 정본) — 앞뒤 공백 뺀 1 ~ 40자 · 같은 이름 없음(`except` = 이름 바꾸는 그 필터 id). 맞으면 `null`.
 export function folderNameError(name, folders, except = null) {
   const n = (name ?? "").trim();
-  if (!n || [...n].length > 40) return "폴더 이름은 1 ~ 40자";
-  if (folders.some((f) => f.name === n && f.id !== except)) return "같은 이름의 폴더가 있습니다";
+  if (!n || [...n].length > 40) return "필터 이름은 1 ~ 40자";
+  if (folders.some((f) => f.name === n && f.id !== except)) return "같은 이름의 필터가 있습니다";
   return null;
 }
 

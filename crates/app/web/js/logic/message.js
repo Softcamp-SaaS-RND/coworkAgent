@@ -254,3 +254,10 @@ export function lastRun(messages, mine) {
   const m = [...messages].reverse().find((x) => x.author === "agent" && x.mine === mine);
   return m ? [m.model, m.effort].filter(Boolean).join(" · ") : "";
 }
+
+/// 세부정보 '진행' 접힌 요약 — 지금 단계(진행 중 · 실패), 다 끝났으면 마지막 단계. 글자(불러오는 중 · 요청 없음)는 그대로.
+export function stepNow(steps) {
+  if (typeof steps === "string") return { title: steps, state: "" };
+  const s = steps.find((x) => x.state === "now" || x.state === "fail") ?? steps.at(-1);
+  return { title: s.title, state: s.state };
+}

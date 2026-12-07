@@ -22,7 +22,7 @@ pub const ENGINES: [&str; 2] = ["claude", "codex"];
 pub const CODEX: &str = "codex";
 
 /// 아이콘 색 — 웹UI 타일 색 토큰 열쇠(클래스 이름 그대로), 첫 값이 기본. 아이콘 바탕 색 — 이 PC 화면에만 쓴다(색은 상대 PC 에 보내지 않는다).
-/// 끝 값 `white` = 투명 바탕(색 면 없음 · 선은 본문 색) — 사람이 고를 때만, 처음 무작위 색([`crate::run_opts::TILE_COLOR_RANDOM`])에는 없다.
+/// 끝 값 `white` = 투명 바탕(색 면 없음 · 선은 본문 색) — 새 에이전트 · 상대 · 그룹 · 필터의 처음 색(스키마 29 의 있던 행 무작위 색([`crate::run_opts::TILE_COLOR_RANDOM`])에는 없다).
 pub const ICON_COLORS: [&str; 7] = ["agent-tile", "peer-1", "peer-2", "peer-3", "peer-4", "peer-5", "white"];
 
 /// 아이콘 — 실행 파일에 든 AI 캐릭터 그림(생성 이미지 128px — `crates/app/web/agent-icons/{열쇠}.png`, 출처 `NOTICE.txt`)의 열쇠.
@@ -97,8 +97,8 @@ pub fn add_with(
     skip_git: bool,
 ) -> rusqlite::Result<Agent> {
     conn.execute(
-        "INSERT INTO agents (name, folder, tools, prompt, created_at, uid, parent_read, shell, engine, skip_git, icon)
-         VALUES (?1, ?2, ?3, ?4, unixepoch(), lower(hex(randomblob(16))), ?5, ?6, ?7, ?8, ?9)",
+        "INSERT INTO agents (name, folder, tools, prompt, created_at, uid, parent_read, shell, engine, skip_git, icon, color)
+         VALUES (?1, ?2, ?3, ?4, unixepoch(), lower(hex(randomblob(16))), ?5, ?6, ?7, ?8, ?9, 'white')",
         params![name, folder, READ_ONLY_TOOLS.join(","), prompt, parent_read, shell, engine, skip_git, pick_icon(conn)?],
     )?;
     by_name(conn, name).map(|a| a.expect("방금 쓴 프로필"))

@@ -1,22 +1,57 @@
 // 개요 — 목록 · 미리보기 · 미리보기 크기.
 import { api } from "./core/api.js";
-import { $, button, el, needsRender } from "./core/dom.js";
+import { $, act, button, el, needsRender } from "./core/dom.js";
 import { previewLatest, state } from "./core/state.js";
-import { kindChip, rowTile, speakerEl } from "./core/widgets.js";
-import { KIND_NAMES, convLabel, convMeta } from "./logic/conv.js";
+import { kindTag, rowTile, speakerEl } from "./core/widgets.js";
+import { KIND_NAMES, convLabel, convMeta, titleColorClass } from "./logic/conv.js";
 import { displayName, formatTime, stateText } from "./logic/format.js";
 import { PREVIEW_MSGS, previewBubbles, previewKey, previewSections, previewZoom } from "./logic/home.js";
-import { peerSummary, presence } from "./logic/peer.js";
+import { forgetAsk, peerSummary, presence } from "./logic/peer.js";
 import { groupPeers } from "./logic/rail.js";
 import { SESSION_NEW, route } from "./logic/shell.js";
 import { SendLatest } from "./logic/sync.js";
 import { newChat } from "./compose.js";
 import { pickRail, pickTile, railGroupOf, scopedConvs } from "./rail.js";
-import { foldEl, pairedIds } from "./sidebar.js";
+import { foldEl, loadConvs, pairedIds } from "./sidebar.js";
+import { refresh } from "./events.js";
+import { loadGroups } from "./rail.js";
+import { go } from "./shell.js";
 
 /// '나' 개요(목록 · 미리보기)에서 대화를 열면 레일 · 사이드바도 그 상대로 — 상대 · 그룹 개요는 그대로.
 export function followFromHome(c) {
   if (state.railPeer == null && state.railGroup == null) pickRail(c.peer_id);
+}
+
+/// 페어링 해제 상대(상대 행 없음)의 대화 기록을 이 PC 에서 지운다 — 확인 한 번, 결과는 상태 줄. 열린 대화가 그 상대 것이면 '개요'로.
+/// 뒤에 그룹(지운 대화 소속) · 수(요청 · 활동 배지)도 다시 읽는다 — 대화 나가기와 같이.
+export function forgetPeer(id, name) {
+  if (!window.confirm(forgetAsk(name))) return;
+  act("기록 삭제", async () => {
+    await api("POST", `/api/peers/${id}/forget`);
+    if (state.current?.peer_id === id) {
+      state.current = null;
+      go("#");
+    }
+    await loadGroups();
+    await loadConvs();
+    refreshHome();
+    return `${name}와(과)의 대화 기록을 지웠습니다`;
+  }, "status_msg", refresh);
+}
+
+/// 페어링 해제 절 머리의 '삭제' — 접는 머리(summary) 안이라 누름이 절을 접고 펴지 않게 막는다.
+function forgetBtn(id, name) {
+  return el("button", {
+    type: "button",
+    class: "small danger-text",
+    text: "삭제",
+    title: `${name} 대화 기록 삭제(이 PC 에서만)`,
+    onclick: (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      forgetPeer(id, name);
+    },
+  });
 }
 
 /// 개요 화면이면 다시 그린다.
@@ -45,7 +80,7 @@ export function renderHome() {
   $("home_zoom_pick").hidden = !pv; // 미리보기 크기는 미리보기에서만
   if (pv) return renderHomePreview(groups, !group && state.railPeer != null);
   const peerOf = (id) => state.peers.find((x) => x.id === id);
-  const sig = JSON.stringify([groups.map(({ rows, ...g }) => [g, rows.map((c) => [c.id, c.title, c.last_state, c.unread, c.last_at, c.starred])]), groups.map((g) => [presence(peerOf(g.peer)).text, peerOf(g.peer)?.icon, peerOf(g.peer)?.color])]);
+  const sig = JSON.stringify([groups.map(({ rows, ...g }) => [g, rows.map((c) => [c.id, c.title, c.title_color, c.last_state, c.unread, c.last_at, c.starred])]), groups.map((g) => [presence(peerOf(g.peer)).text, peerOf(g.peer)?.icon, peerOf(g.peer)?.color])]);
   if (!needsRender($("home_summary"), sig, false)) return;
   $("home_summary").replaceChildren(
     ...groups.map((g) => {
@@ -55,6 +90,7 @@ export function renderHome() {
         rowTile("small", p?.icon, p?.color),
         el("strong", { text: g.name }),
         p ? "" : el("span", { class: "hint", text: "페어링 해제" }),
+        p ? "" : forgetBtn(g.peer, g.name),
         g.unread ? el("span", { class: "stat", text: `안 읽음 ${g.unread}` }) : "",
         g.waiting ? el("span", { class: "stat", text: `대기 요청 ${g.waiting}` }) : "",
       ];
@@ -68,11 +104,11 @@ export function renderHome() {
               el(
                 "a",
                 { href: `#c/${c.id}`, onclick: () => followFromHome(c) },
-                kindChip(c, "home-kind"),
+                kindTag(c),
                 el(
                   "span",
                   { class: "meta" },
-                  el("strong", { text: label.title }),
+                  el("strong", { class: titleColorClass(c.title_color) || null, text: label.title }),
                   el("span", { class: "home-agent" }, speakerEl("agent"), el("span", { text: meta.state ? `${meta.agent} · ${meta.state}` : meta.agent })),
                   meta.unread ? el("span", { class: "stat", text: `안 읽음 ${c.unread}` }) : "",
                   c.last_at != null ? el("span", { text: formatTime(c.last_at) }) : "",
@@ -173,6 +209,7 @@ export function previewSectionEl(s, p) {
     el("strong", { text: s.name }),
     // 접속 글("…통신")은 대화 시각과 어긋나 싣지 않는다 — 점만(대화 시각은 카드마다 있다).
     el("span", { class: "pv-pres" }, el("span", { class: `st-dot st-${pres.key}`, "aria-hidden": "true" }), p ? "" : el("span", { text: "페어링 해제" })),
+    p ? "" : forgetBtn(s.peer, s.name),
     el("span", { text: s.convs ? `· 대화 ${s.convs}` : "· 대화 없음" }),
     s.unread ? el("span", { class: "stat", text: `· 안 읽음 ${s.unread}` }) : "",
     s.waiting ? el("span", { class: "stat pv-wait", text: `· 대기 요청 ${s.waiting}` }) : "",
@@ -205,7 +242,7 @@ export function previewCardEl(c) {
     el(
       "div",
       { class: "pv-card-head" },
-      kindChip(c, "pv-kind"),
+      kindTag(c),
       el("strong", { text: title }),
       c.unread ? el("span", { class: "pv-new", text: `새 글 ${c.unread}` }) : "",
     ),

@@ -4,7 +4,7 @@
 // 없음) — 원격에서 온 이름 · 본문도 같다. HTML 문서 본문만 sandbox iframe(srcdoc · CSP)으로. 판단 로직은 logic/(node 테스트).
 import "./core/token.js"; // 맨 앞 — 토큰이 없으면 여기서 멈춰 다른 모듈의 최상위 코드가 돌지 않는다.
 import { $ } from "./core/dom.js";
-import { closeFloat, floatFrom } from "./core/float.js";
+import { closeFloat, closeHeadList, floatFrom } from "./core/float.js";
 import { state } from "./core/state.js";
 import { listen, refresh } from "./events.js";
 import { loadFolders, loadGroups, loadPeers, pingPeers } from "./rail.js";
@@ -39,6 +39,8 @@ document.addEventListener("click", (ev) => {
     $(b).setAttribute("aria-expanded", "false");
   }
   if (!ev.target.closest?.(".search")) closeSearch();
+  // 머리 북마크 · 요청 목록은 바깥 누름이면 다시 그려져 떨어져 나간 요소(레일 · 사이드바 누름)도 닫는다 — 다른 메뉴로 옮겨도 남지 않게.
+  if ($("float").dataset.headList != null && !$("float").contains(ev.target) && !floatFrom?.contains(ev.target)) closeHeadList();
   // 상자 안에서 눌러 바뀐 항목(그 사이 떨어져 나간 요소)은 바깥 누름이 아니다.
   if (!$("float").hidden && ev.target.isConnected && !$("float").contains(ev.target) && !floatFrom?.contains(ev.target)) {
     // 초점을 받지 못하는 바탕을 누르면 초점이 body 로 떨어진다 — 그때만 연 요소로 돌린다. 초점을 받는 곳을 눌렀으면 그대로.
@@ -72,7 +74,10 @@ document.addEventListener("keydown", (ev) => {
 });
 
 renderTree();
-window.addEventListener("hashchange", render);
+window.addEventListener("hashchange", () => {
+  closeHeadList(); // 다른 화면 · 대화로 — 머리 목록은 그 대화 것
+  render();
+});
 await showSettings(); // 테마 · 기본값을 먼저 — 설정 연결의 "기본값(…)" 문구가 쓴다
 await Promise.all([showStatus(), showMe(), loadPeers(), loadAgents(), loadConvs(), loadGroups(), loadFolders()]);
 // 웹UI 를 열 때 페어링된 상대 연결 확인 한 번.

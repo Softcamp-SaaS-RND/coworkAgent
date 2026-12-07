@@ -784,7 +784,7 @@ async fn peer_tile_alias_icon() {
     );
 }
 
-/// 타일 색 — 상대(처음 무작위 · 여섯만 · 준 쪽만 · 상대에 알리지 않음) · '나'(빈 값 = 흑연).
+/// 타일 색 — 상대(처음 흰색 · 일곱만 · 준 쪽만 · 상대에 알리지 않음) · '나'(빈 값 = 흑연).
 #[tokio::test(flavor = "multi_thread")]
 async fn peer_and_me_tile_color() {
     let (a, b) = (side("tc-a").await, side("tc-b").await);
@@ -792,7 +792,8 @@ async fn peer_and_me_tile_color() {
     let colors = an_core::agents::ICON_COLORS;
     let (_, list) = a.call("GET", "/api/peers", Value::Null).await;
     let first = list[0]["color"].as_str().unwrap().to_string();
-    assert!(colors.contains(&first.as_str()), "처음 색 = 여섯 중 하나: {first}");
+    assert!(colors.contains(&first.as_str()));
+    assert_eq!(first, "white", "새 상대 처음 색 = 흰색");
     let path = format!("/api/peers/{pb}");
     let (code, r) = a.call("PATCH", &path, json!({ "alias": "세일즈", "color": "peer-3" })).await;
     assert_eq!((code, &r["alias"], &r["color"]), (200, &json!("세일즈"), &json!("peer-3")), "{r}");
@@ -1427,7 +1428,7 @@ async fn star_toggles_local_only() {
     let path = format!("/api/conversations/{conv}");
     let (code, r) = a.call("PATCH", &path, json!({ "starred": true })).await;
     assert_eq!(code, 200, "{r}");
-    assert_eq!(r, json!({ "id": conv, "title": null, "starred": true }));
+    assert_eq!(r, json!({ "id": conv, "title": null, "starred": true, "title_color": null }));
     let (_, list) = a.call("GET", "/api/conversations", Value::Null).await;
     assert_eq!(list[0]["starred"], true);
     let (_, list) = b.call("GET", "/api/conversations", Value::Null).await;
@@ -1436,7 +1437,7 @@ async fn star_toggles_local_only() {
         .call("PATCH", &path, json!({ "title": "검토", "starred": false }))
         .await;
     assert_eq!(code, 200, "{r}");
-    assert_eq!(r, json!({ "id": conv, "title": "검토", "starred": false }));
+    assert_eq!(r, json!({ "id": conv, "title": "검토", "starred": false, "title_color": null }));
     for bad in [json!({}), json!({ "pin": true })] {
         let (code, r) = a.call("PATCH", &path, bad.clone()).await;
         assert!(code == 400 || code == 422, "{bad} → {code} {r}");

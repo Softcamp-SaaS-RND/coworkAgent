@@ -7,12 +7,12 @@ import { agentFace, iconButton, railFace } from "./core/widgets.js";
 import { agentColor, msgAgentIcon, msgAgentName, peerAgentsDue, wantsPeerIcons } from "./logic/agent.js";
 import { authorLabel, bubbleSide, ownHuman } from "./logic/author.js";
 import { contextBusy, contextLabel, contextNote, contextSize, ctxMenu } from "./logic/context.js";
-import { KIND_NAMES, MAX_OBSERVERS, asksKind, convClosed, convKindIcon, convLabel, shareCandidates, shareHead } from "./logic/conv.js";
+import { KIND_NAMES, MAX_OBSERVERS, asksKind, convClosed, convLabel, headKindIcon, shareCandidates, shareHead, titleColorClass } from "./logic/conv.js";
 import { dayBreaks, displayName, formatDuration, formatTime, josa, shortName, stateText } from "./logic/format.js";
 import { htmlSrcdoc, isHtmlDoc, markdownBlocks } from "./logic/markdown.js";
 import { editedTag, enterSends, lastRun, messageActions, messagesSigOf, noteCount, outboxText, progressText, refusedText, relayText } from "./logic/message.js";
 import { ownTint, presence } from "./logic/peer.js";
-import { askTag, reqFeedback } from "./logic/request.js";
+import { askTag, detailReqs, reqFeedback } from "./logic/request.js";
 import { closeMention } from "./composer.js";
 import { convEndForm } from "./conv-menu.js";
 import { renderDetail } from "./detail.js";
@@ -86,12 +86,13 @@ export async function findConv(id) {
   return conv;
 }
 
-/// 대화 머리글 — 유형 아이콘 · 제목 · ★ · 부제 `{상대} 의 {에이전트} · {model} · {effort}`(마지막 답의 값, 없으면 뺀다).
+/// 대화 머리글 — 유형 아이콘(보낸 대화는 없음) · 제목(고른 글자색) · ★ · 부제 `{상대} 의 {에이전트} · {model} · {effort}`(마지막 답의 값, 없으면 뺀다).
 export function renderConvHead(conv) {
   const label = convLabel(conv, state.peerNames);
   $("conv_title").textContent = label.title;
-  // 유형 아이콘 · 머리 선 색 — 공유 사본은 아이콘 없음.
-  const kind = convKindIcon(conv);
+  $("conv_title").className = titleColorClass(conv.title_color);
+  // 유형 아이콘 · 머리 선 색 — 받은 대화 = 로봇 · 공유 = 눈, 내가 문의한 대화는 아이콘 없음.
+  const kind = headKindIcon(conv);
   $("conv_title_line").closest(".conv-head").dataset.kind = conv.dir;
   Object.assign($("conv_kind"), { hidden: !kind, title: KIND_NAMES[conv.dir] ?? "" });
   $("conv_kind").setAttribute("aria-label", KIND_NAMES[conv.dir] ?? "");
@@ -101,9 +102,12 @@ export function renderConvHead(conv) {
   const closed = conv.dir === "shared" ? "" : convClosed(conv);
   $("conv_sub").textContent = [label.sub, shareHead(conv), closed, run].filter(Boolean).join(" · ");
   $("star_btn").replaceWith(Object.assign(starButton(conv, label.title), { id: "star_btn" }));
-  // 머리 "북마크 n" — 이 대화에서 북마크한 글 수, 누르면 세부정보 패널의 북마크 절.
-  const saved = state.msgsOf === conv.id ? state.msgs.filter((m) => m.saved).length : 0;
+  // 머리 "북마크 n" · "요청 n" — 이 대화에서 북마크한 글 · 요청 글 수, 누르면 단추 아래 목록(`detail.js`).
+  const ms = state.msgsOf === conv.id ? state.msgs : [];
+  const saved = ms.filter((m) => m.saved).length;
+  const reqs = detailReqs(ms).length;
   $("saved_n").textContent = saved ? String(saved) : "";
+  $("req_n").textContent = reqs ? String(reqs) : "";
   const pr = presence(state.peers.find((p) => p.id === conv.peer_id));
   Object.assign($("conv_presence"), { textContent: pr.text, className: `presence ${pr.key}`, hidden: false });
   renderCtx(conv);

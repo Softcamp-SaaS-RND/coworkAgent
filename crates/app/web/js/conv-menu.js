@@ -1,16 +1,61 @@
-// 대화 메뉴 — 나가기 · 기록 삭제 · 그룹 넣기.
+// 대화 메뉴 — 그룹 넣기 · 글자색 · 나가기 · 기록 삭제.
 import { api } from "./core/api.js";
 import { $, act, button, el, ico } from "./core/dom.js";
-import { closeFloat, floatFrom, focusAfterFloat, openFloat } from "./core/float.js";
+import { closeFloat, floatFrom, focusAfterFloat, openFloat, placeFloat } from "./core/float.js";
 import { state } from "./core/state.js";
-import { LEAVE_CONFIRM, convLabel, convMenuItems } from "./logic/conv.js";
+import { LEAVE_CONFIRM, TITLE_COLORS, convLabel, convMenuItems, titleColorClass } from "./logic/conv.js";
 import { sortByPos } from "./logic/order.js";
 import { membershipDiff } from "./logic/rail.js";
 import { refresh } from "./events.js";
 import { changeGroup, loadGroups, railGroupOf } from "./rail.js";
 import { go } from "./shell.js";
 
-/// 대화 ⋯ 메뉴 — "그룹" ▸ 그룹마다 체크(누를 때마다 넣고 뺌, 메뉴는 열린 채), 그룹을 고른 채면 "그룹에서 빼기".
+/// 메뉴의 펼치는 항목 — 머리(누르거나 → 로 펼침) + 그 아래 들여 쓴 하위 항목(← 로 접고 머리로). 펼쳐 길어진 상자가 화면 아래로 넘치면 위로 올린다.
+function expandable(icon, label, subs) {
+  const toggle = (open) => {
+    head.setAttribute("aria-expanded", String(open));
+    for (const b of subs) b.hidden = !open;
+    // 펼쳐 길어지거나 세로 스크롤바로 넓어지면 지금 자리에서 다시 잘라 둔다(`openFloat` 와 같은 여백).
+    const f = $("float");
+    placeFloat(parseFloat(f.style.left) || 8, parseFloat(f.style.top) || 8);
+    if (open) subs[0].focus();
+  };
+  const head = el(
+    "button",
+    {
+      type: "button",
+      role: "menuitem",
+      "aria-haspopup": "menu",
+      "aria-expanded": "false",
+      onclick: () => toggle(head.getAttribute("aria-expanded") !== "true"),
+      onkeydown: (ev) => {
+        if (ev.key === "ArrowRight") toggle(true);
+      },
+    },
+    ico(icon),
+    el("span", { text: label }),
+    el("span", { class: "kbd", "aria-hidden": "true", text: "▸" }),
+  );
+  for (const b of subs)
+    b.addEventListener("keydown", (ev) => {
+      if (ev.key !== "ArrowLeft") return;
+      toggle(false);
+      head.focus();
+    });
+  return [head, ...subs];
+}
+
+/// 대화 이름 글자색(이 PC 에만) — `""` = 기본. 목록 · 열린 대화 머리를 다시 그린다.
+function setTitleColor(conv, color) {
+  act("글자색", async () => {
+    const r = await api("PATCH", `/api/conversations/${conv.id}`, { title_color: color });
+    for (const c of [state.convs.find((x) => x.id === conv.id), state.current?.id === conv.id ? state.current : null]) if (c) c.title_color = r.title_color;
+    await refresh();
+    return r.title_color ? "글자색을 바꿨습니다" : "글자색을 기본으로 했습니다";
+  });
+}
+
+/// 대화 ⋯ 메뉴 — "그룹" ▸ 그룹마다 체크(누를 때마다 넣고 뺌, 메뉴는 열린 채), 그룹을 고른 채면 "그룹에서 빼기", "글자색 ▸"(기본 + 여섯, 고른 것 체크).
 export function openConvMenu(convId, anchor) {
   const items = () => {
     const out = [el("p", { class: "menu-head" }, ico("users"), el("span", { text: "그룹" }))];
@@ -51,6 +96,25 @@ export function openConvMenu(convId, anchor) {
     // 기록 삭제 ▸ · 나가기 — 확인 한 번. 하위 메뉴는 그 자리에서 펼친다(→ 펼침 · ← 접음).
     const conv = state.convs.find((c) => c.id === convId) ?? (state.current?.id === convId ? state.current : null);
     if (conv) {
+      const now = conv.title_color ?? "";
+      const colors = [["", "기본"], ...TITLE_COLORS.map((c, i) => [c, `색 ${i + 1}`])].map(([c, name]) =>
+        el(
+          "button",
+          {
+            type: "button",
+            role: "menuitemradio",
+            class: "menu-sub",
+            hidden: true,
+            "aria-checked": String(now === c),
+            onclick: () => {
+              closeFloat(false);
+              setTitleColor(conv, c);
+            },
+          },
+          el("span", { class: titleColorClass(c) || null, text: name }),
+        ),
+      );
+      out.push(el("hr", { class: "menu-sep" }), ...expandable("palette", "글자색", colors));
       out.push(el("hr", { class: "menu-sep" }));
       const confirm = (key) => {
         $("float").replaceChildren(convEndForm(conv, key));
@@ -65,37 +129,7 @@ export function openConvMenu(convId, anchor) {
           continue;
         }
         const subs = it.sub.map((x) => el("button", { type: "button", role: "menuitem", class: "menu-sub danger-text", hidden: true, onclick: () => confirm(x.key) }, el("span", { text: x.label })));
-        const toggle = (open) => {
-          head.setAttribute("aria-expanded", String(open));
-          for (const b of subs) b.hidden = !open;
-          // 펼쳐 길어진 상자가 화면 아래로 넘치면 위로 올린다(`openFloat` 와 같은 여백).
-          const box = $("float").getBoundingClientRect();
-          if (box.bottom > window.innerHeight - 8) $("float").style.top = Math.max(8, window.innerHeight - box.height - 8) + "px";
-          if (open) subs[0].focus();
-        };
-        const head = el(
-          "button",
-          {
-            type: "button",
-            role: "menuitem",
-            "aria-haspopup": "menu",
-            "aria-expanded": "false",
-            onclick: () => toggle(head.getAttribute("aria-expanded") !== "true"),
-            onkeydown: (ev) => {
-              if (ev.key === "ArrowRight") toggle(true);
-            },
-          },
-          ico(it.icon),
-          el("span", { text: it.label }),
-          el("span", { class: "kbd", "aria-hidden": "true", text: "▸" }),
-        );
-        for (const b of subs)
-          b.addEventListener("keydown", (ev) => {
-            if (ev.key !== "ArrowLeft") return;
-            toggle(false);
-            head.focus();
-          });
-        out.push(head, ...subs);
+        out.push(...expandable(it.icon, it.label, subs));
       }
     }
     return out;

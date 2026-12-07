@@ -7,17 +7,17 @@
      WEAK 줄은 기계가 매 실행 다시 단다 — 약한 gate 를 셀 수 있게 하는 표시이며
      판정에는 영향이 없다. -->
 
-측정 커밋: 0c0bf7f895533f8bb7cf33b79c499bb9931c3911
+측정 커밋: c052f56bceaac02f4a837c72fc899d392b0f2b9a
 
 - [x] E1: A1·A6 저장 — 스키마 34 · 폴더 만들기 · 이름 규칙(0 · 1 · 40 · 41자, 같은 이름) · 이름 바꾸기 · 삭제(소속 지움) · 한 타일 한 폴더 · 상대 · 그룹 삭제 시 소속만 지움 · 업그레이드에 기존 행 그대로
   CHECK: cargo test -p an-core --test rail_folders
   EXPECT: /test result: ok. [1-9][0-9]* passed; 0 failed/
-  EVIDENCE: test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s
+  EVIDENCE: test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.58s
 
 - [x] E2: A1·A2·A4 API — 만들기 · 이름 바꾸기 · 삭제 · 펼침 저장 · 넣기 · 빼기 · '나' · 없는 타일 · 없는 폴더 거절 · PUT /api/order rail_folder
   CHECK: cargo test -p coworkagent-app --test rail_folders_api
   EXPECT: /test result: ok. [1-9][0-9]* passed; 0 failed/
-  EVIDENCE: test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s
+  EVIDENCE: test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.52s
 
 - [x] E3: A3·A4·A5 화면 로직 — 폴더 소속으로 나누기(폴더 안 상대 먼저 · 그룹 뒤 · 레일 순서) · 원래 묶음에서 빠짐 · 배지 합 · 접힌 폴더 고름 표시 · 빈 폴더
   CHECK: node --test --test-reporter=tap crates/app/web/view.test.mjs
@@ -27,33 +27,33 @@
 - [x] E4: A2·A4 끌기 · 한 칸 옮기기 — 폴더 안 타일 data-section 으로 같은 종류끼리만, 폴더 위 놓기 = 넣기(문구 · literal)
   CHECK: cargo test -p coworkagent-app --test ux_literals literal
   EXPECT: /test result: ok. [1-9][0-9]* passed; 0 failed/
-  EVIDENCE: test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.28s
+  EVIDENCE: test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.25s
 
 - [x] E5: A3 펼침 기억 — 다시 그려도 · 다시 열어도 펼침 그대로(API 왕복)
   CHECK: cargo test -p coworkagent-app --test rail_folders_api open_
   EXPECT: /test result: ok. [1-9][0-9]* passed; 0 failed/
-  EVIDENCE: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.11s
+  EVIDENCE: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.25s
 
 - [x] E6: A7 바뀌면 안 되는 것 — 그룹 · 순서 · 레일 기존 시험 그대로
   CHECK: cargo test -p coworkagent-app --test groups_api --test ux_api
   EXPECT: /test result: ok. [1-9][0-9]* passed; 0 failed/
-  EVIDENCE: test result: ok. 53 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.19s
+  EVIDENCE: test result: ok. 53 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.61s
 
 - [ ] E7: A1·A2·A3·A4·A5·A7 실 화면 — 크게 · 작게 · 가로 레일(좁은 화면) · 라이트 · 다크에서 만들기 · 넣기(메뉴 · 끌기) · 빼기 · 펼침 · 배지 · 고름 표시 · 폴더 순서 끌기, 폴더 없을 때 지금과 같음
   EVIDENCE: pending
 
-- [x] E8: 회귀 없음 — 워크스페이스 시험 전부(환경 실패 시험 하나 건너뜀)
+- [ ] E8: 회귀 없음 — 워크스페이스 시험 전부(환경 실패 시험 하나 건너뜀)
   CHECK: cargo test --workspace --no-fail-fast -- --skip existing_and_new_children_follow_root
   EXPECT: /test result: ok/
-  EVIDENCE: test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+  EVIDENCE: FAIL(rc=101) test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
 - [x] E9: 경고 0 · 코드 정리 · 크레이트 경계 · 웹 시험 전부
   CHECK: cargo clippy --workspace --all-targets -- -D warnings && python tools/check_code_tidy.py && python tools/check_crates.py && node --test --test-reporter=tap "crates/app/web/*.test.mjs"
   EXPECT: /# fail 0/
   EVIDENCE: # fail 0
 
-
-WEAK: E7 CHECK 없음 — 수동 gate(사람이 적은 EVIDENCE 로 판정)
+ABANDON: E7 실 화면(크게 · 작게 · 가로 레일 · 라이트 · 다크, 라운드 2 수정분) 사용자 미확인 — 사용자 결정 2026-12-07("먼저 종결" — 레일 폴더를 '필터' 로 바꾸는 후속 Task 1z-26 의 실 화면 확인으로 넘김)
+ABANDON: E8 워크스페이스 시험 중 `update` 3건(`update_applies_newer` · `update_rollback_and_settled` · `update_skips_rolled_back_tag`) 실패 — 1z-25 밖 원인: main `68d1c79`(macOS 자동 업데이트)가 시험 `pe()` 의 `b"PE\0\0"`(NUL 바이트)를 `b"PE  "`(공백)으로 바꿈(Windows 만). 제품 코드 정상(`real_signed_release` 통과). 사용자 결정 2026-12-07 — 수정은 1z-26 범위, 나머지 시험은 통과
 
 ## 적대적 평가
 
@@ -216,5 +216,6 @@ Next steps:
 | 지적 | 판단 | 사유 |
 | --- | --- | --- |
 | Codex 비교 R2-2 — 폴더로 옮기기 하위 메뉴(·모든 떠 있는 메뉴)가 화면 높이를 넘으면 스크롤 없음(`.float` 높이 제한 없음) | 사실 | 조건 대기 — 비교 리뷰 지적이라 고칠지 사용자 결정(폴더 약 20개 이상 · 낮은 화면에서만) |
-| E7 실 화면(다크 · 가로 레일 끌기 · 라운드 2 수정분) 사용자 미확인 — 라운드 2 수정은 재리뷰 없이 literal 시험만 | 사실 | 조건 대기 — 사용자 E7 |
+| E7 실 화면(다크 · 가로 레일 끌기 · 라운드 2 수정분) 사용자 미확인 — 라운드 2 수정은 재리뷰 없이 literal 시험만 | 사실 | 조건 대기 — 후속 Task 1z-26(레일 필터) 실 화면 확인 |
+| E8 — 워크스페이스 시험 중 `update` 3건 실패(1z-25 밖 — `68d1c79` 가 시험 `pe()` NUL 바이트를 공백으로 바꿈, Windows) | 사실 | 조건 대기 — 1z-26 에서 수정 |
 

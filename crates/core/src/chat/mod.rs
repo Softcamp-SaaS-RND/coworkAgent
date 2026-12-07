@@ -219,6 +219,8 @@ pub struct Summary {
     pub pos: i64,
     /// 마지막 글(대화방 목록 미리보기): 본문 앞 [`PREVIEW_CHARS`] 글자 · 쓴 쪽(`human` · `agent`) · 이 PC 쪽 글인가 · 멘션 에이전트. 글이 없으면 `None`.
     pub last: Option<LastMessage>,
+    /// 대화 이름 글자색(이 PC 에만, `None` = 기본).
+    pub title_color: Option<String>,
 }
 
 /// 대화방 목록 미리보기의 마지막 글 — 대화 화면과 같은 순서(`(lc, uuid)`)의 마지막(로컬 `id` 순이 아니다), 컨텍스트 구분선은 뺀다.

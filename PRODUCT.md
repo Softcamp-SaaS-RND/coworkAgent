@@ -170,6 +170,10 @@
 - **에이전트 폴더 보기**(#1z-24 · D41 · D21): `an_core::browse`(경로 해석 · 숨김 · 목록 · 조각) · 프레임 `Files` · `FileRead` · `Pong.files`(`an_net::node::Caps`) · `Chat::conv_files` · `conv_file` ·
   API `GET /api/conversations/{id}/files` · `/file` · 웹UI 세부정보 '에이전트 폴더' · 파일 보기 팝업(`js/files.js` · `js/viewer.js` · `js/logic/viewer.js`), 스키마 33 `agents.browse`, 버전 1.4.9 —
   [an_core](docs/manual/dev/an_core.md) · [an_net](docs/manual/dev/an_net.md) · [an_agent](docs/manual/dev/an_agent.md) · [an_app](docs/manual/dev/an_app.md) · [web-ui](docs/manual/dev/web-ui.md).
+- **레일 폴더**(#1z-25 · D42): `an_core::rail_folders`(스키마 34 `rail_folders` · `rail_folder_items` — 한 타일 한 폴더, 상대 · 그룹 삭제 때 소속 지움) · API `/api/rail-folders` · `PUT /api/order` `rail_folders` ·
+  웹UI 레일 폴더 묶음(`js/folders.js` · `js/rail.js` · `js/drag.js` · `js/logic/rail.js`), 버전 1.4.10 — [an_core](docs/manual/dev/an_core.md) · [an_app](docs/manual/dev/an_app.md) · [web-ui](docs/manual/dev/web-ui.md).
+- **화면 다듬기 · 메모**(#1z-26 · D35 · D42 · D43): 레일 폴더 화면 이름 '필터'(건물 아이콘 · 색 `rail_folders.color` · 연필) · 대화 글자색 `conversations.title_color`(스키마 35) · 대화 메모 `conversations.memo`(스키마 36, `GET` / `PUT /api/conversations/{id}/memo`) ·
+  페어링 해제 상대 기록 삭제 `POST /api/peers/{id}/forget`(`Chat::forget_unpaired`) · 레일 폭 `ui_rail_width` · 개요 칩 `kindTag` · 저장 ✓ `saveQuiet` · 둥글기 토큰, 버전 1.4.12 — [an_core](docs/manual/dev/an_core.md) · [an_agent](docs/manual/dev/an_agent.md) · [an_app](docs/manual/dev/an_app.md) · [web-ui](docs/manual/dev/web-ui.md).
 - **점검 개선**(#1z-20 · D31 · S4): 원격 실행 = 도구 · 탐색 · MCP 최대 허용(편집 도구만 막음 — 원장 `#1z-20 R0-1 · R0-4 · R0-5` 수용), 상대별 실행 상한 `PEER_RUN_CAP` 10(넘치면 `retry`),
   받기 DB 일시 오류 = `retry`(거절은 `chat::open_refused` 만), 자동 왕복 재개 멈춤 · 마크다운 번호 목록 · `*` · 두 번째 실행 기다림 · DB 사본 임시 이름 · 옛 폴더 이어 옮김 · 스키마 30 색인 ·
   공유 `exists` · 검증 실패 태그 건너뛰기 · CLI 키 칸 · `history` 들여 씀 · 초대 되돌림, 개요 미리보기 절 머리 = 접속 점만, 버전 1.4.5 — [an_agent](docs/manual/dev/an_agent.md) · [an_core](docs/manual/dev/an_core.md).

@@ -171,7 +171,7 @@ const PRESENT: &[(&str, &str, &str)] = &[
     ("app", r#"el("span", { class: "avatar-name", text: name })"#, "#1h 프로필"),
     ("app", "`${name} · ${st.text}`", "#1h 프로필"),
     ("app", r#": "개요";"#, "#1h 개요"),
-    ("app", r#"peerAct("연결 설정 저장""#, "#1h 북마크가 아닌 저장"),
+    ("app", r#""연결 설정 저장","#, "#1h 북마크가 아닌 저장 · #1z-26 결정 13 단추 ✓"),
     ("app", r#"iconButton(BOOKMARK_SVG, on ? "북마크 해제" : "북마크""#, "#1h 북마크"),
     ("app.css", ".side-nav .nav-sep {", "#1h 구분선"),
     ("app.css", ".avatar-name { max-width: 12em;", "#1h 프로필"),
@@ -182,8 +182,8 @@ const PRESENT: &[(&str, &str, &str)] = &[
     ("index.html", r#"id="star_btn" class="star-btn" aria-label="즐겨찾기""#, "#1j 별"),
     ("app", "side-${side}", "#1j 말풍선"),
     ("app", r#"class: "day-break""#, "#1j 말풍선"),
-    ("app", r#"sideList && c.dir === "out" ? "" : kindChip(c, "room-kind"),"#, "#1z-2 대화 줄 아이콘 · #1z-7 유형별 → #1z-13 U8 (가) 무채 선 아이콘 → #1z-14 결정 4 사이드바 대화 목록 내 대화 줄은 아이콘 없음"),
-    ("app", "...g.rows.map((r) => convItem(r, splitKey(s.key, g.dir), true))", "#1z-14 결정 4 사이드바 대화 목록만 sideList"),
+    ("app", r#"head.chip ? kindChip(c, "room-kind") : agentTile(head.color, "small", head.icon),"#, "#1z-2 대화 줄 아이콘 → #1z-26 결정 9 줄 머리 = 그 대화 에이전트 캐릭터(공유 = 눈)"),
+    ("app", "...g.rows.map((r) => convItem(r, splitKey(s.key, g.dir)))", "#1z-14 결정 4 사이드바 대화 목록"),
     ("app", "function starButton(", "#1j 별"),
     ("app", "function bookmarkButton(", "#1j 북마크"),
     ("app.css", ".msg.side-mine", "#1j 말풍선"),
@@ -582,8 +582,8 @@ const PRESENT: &[(&str, &str, &str)] = &[
     ("app.css", ".req-acts > .req-note { flex: 1 0 100%; }", "#1z-18 결정 1 의견 칸 = 단추 줄 아래 한 줄 전체"),
     ("app.css", ".req-note button { height: 32px; }", "#1z-18 결정 7 취소 · 확인 32px"),
     ("app", "querySelector(`[data-msg=\"${m.id}\"] .msg-body`)", "#1z-18 결정 1 대화 의견 칸 = 작업 줄 아래"),
-    ("app", "convItem(r, `starred:${s.key}`, false, { star: true, detail: starDetail(r.c, state.peerNames.get(r.c.peer_id)) })", "#1z-18 결정 3 · 4 즐겨찾기 ★ · 세부정보"),
-    ("app", "convItem(r, s.key, false, { agent: true })", "#1z-18 결정 5 에이전트 응답 줄"),
+    ("app", "convItem(r, `starred:${s.key}`, { star: true, detail: starDetail(r.c, state.peerNames.get(r.c.peer_id)) })", "#1z-18 결정 3 · 4 즐겨찾기 ★ · 세부정보"),
+    ("app", "convItem(r, s.key, { agent: true })", "#1z-18 결정 5 에이전트 응답 줄"),
     ("app", r#"$("saved_list").replaceChildren(...grouped("saved", rows, savedRowEls));"#, "#1z-18 결정 9 북마크 목록 줄 머리 해제 단추"),
     ("app", r#"await api("PATCH", `/api/messages/${r.id}`, { saved: false });"#, "#1z-18 결정 9 북마크 해제"),
     ("app", r#"if (b && b.classList.contains("on") !== (m.saved === true)) b.replaceWith(bookmarkButton(m));"#, "#1z-18 결정 9 해제 — 늦게 온 대화 응답이어도 새로 고침 때 북마크 단추를 서버 값에 맞춤"),
@@ -597,8 +597,31 @@ const PRESENT: &[(&str, &str, &str)] = &[
     ("app", r#"? "브라우저 알림을 켰습니다""#, "#1z-18 결정 14"),
     ("app", r#": "브라우저 알림을 켰지만 이 브라우저는 알림을 허용하지 않아 뜨지 않습니다. 트레이 아이콘 표시는 그대로입니다.";"#, "#1z-18 결정 13 권한 없음 안내"),
     ("app.css", "#agent_convs_list { max-width: calc(1100px + 2 * (var(--sp-5) + var(--sp-2))); }", "#1z-18 결정 8 항목 1100px"),
-    ("app", "window.alert(agentSavedText(a.name));", "#1z-17 결정 10 에이전트 저장 완료 창"),
-    ("app", "window.alert(agentSaveFailText(a.name, e.message));", "#1z-17 결정 11 저장 실패도 창"),
+    ("app", r#"saveQuiet(
+              "agent_save","#, "#1z-26 결정 13 에이전트 저장 = 문구 없이 단추 ✓"),
+    ("app", r#"b.replaceChildren(lead("check"), "저장됨");"#, "#1z-26 결정 13 저장 느낌 = 단추 잠깐 ✓ 저장됨"),
+    ("app.css", ".ico-building {", "#1z-26 결정 14 필터 아이콘 = 건물"),
+    ("app.css", "max-height: calc(100% - 16px); overflow-y: auto;", "#1z-27 떠 있는 상자 = 화면 높이 안 · 넘치면 스크롤"),
+    ("app.css", ".float > * { flex-shrink: 0; }", "#1z-27 높이 제한에서 항목이 줄지 않음"),
+    ("app.css", "max-width: min(420px, calc(100% - 16px));", "#1z-27 R2 상자 폭 = 페이지 스크롤바 뺀 보이는 칸"),
+    ("app", "const { clientWidth: vw, clientHeight: vh } = document.documentElement;", "#1z-27 R2 자르기 = 페이지 스크롤바 뺀 보이는 칸"),
+    ("app", "box.style.left = \"0px\";
+  box.style.top = \"0px\";", "#1z-27 R2 앞 자리에 눌린 폭으로 재지 않음"),
+    ("app", "placeFloat(parseFloat(f.style.left) || 8, parseFloat(f.style.top) || 8);", "#1z-27 R2 펼침 뒤 다시 자르기"),
+    ("app.css", ".picker { width: 380px; max-width: 100%; }", "#1z-27 R1 상자 스크롤에서 대화 추가 상자 가로 스크롤바 없음"),
+    ("app", r##"const side = anchor.closest("#rail") != null && window.matchMedia("(min-width: 721px)").matches;"##, "#1z-27 R1 좁은 화면 가로 레일 = 아래로 열기"),
+    ("app", "closeHeadList(); // 다른 화면 · 대화로 — 머리 목록은 그 대화 것", "#1z-26 결정 15 해시 이동이면 머리 목록 닫힘"),
+    ("app", r#"if ($("float").dataset.headList != null && !$("float").contains(ev.target) && !floatFrom?.contains(ev.target)) closeHeadList();"#, "#1z-26 결정 15 바깥 누름(다시 그려진 레일 · 사이드바 포함)이면 머리 목록 닫힘"),
+    ("app", "kindTag(c),", "#1z-26 결정 16 개요 목록 · 미리보기 유형 칩"),
+    ("app.css", ".tag.kind-out { background: var(--accent-soft); color: var(--accent); }", "#1z-26 결정 16 '보냄' 칩 = 강조"),
+    ("app.css", ".tag.kind-in { background: var(--subtle); color: var(--text);", "#1z-26 결정 16 '받음' 칩 = 본문"),
+    ("app.css", "--radius: 10px;", "#1z-26 결정 17 둥글기 상향"),
+    ("app.css", "#sidebar, #main, #detail { margin: var(--sp-2) var(--sp-2) var(--sp-2) 0; border: 1px solid var(--border); border-radius: var(--radius-lg); }", "#1z-26 결정 17 둥근 판(넓은 화면)"),
+    ("index.html", r#"<details id="detail_memo_sec" class="detail-sec detail-progress detail-memo" open>"#, "#1z-26 결정 18 세부정보 맨 위 메모"),
+    ("app", "memoView.timer = setTimeout(flushMemo, MEMO_IDLE_MS);", "#1z-26 결정 18 메모 자동 저장(입력이 멈추면)"),
+    ("app", r#"$("detail_memo").addEventListener("blur", flushMemo);"#, "#1z-26 결정 18 메모 자동 저장(칸을 떠나면)"),
+    ("app", r#""peer_save",
+            "연결 설정 저장","#, "#1z-26 결정 13 연결 설정 저장 = 문구 없이 단추 ✓"),
     ("app", "window.confirm(agentDeleteAsk(a.name)) &&", "#1z-17 결정 10 삭제 확인 뒤 삭제"),
     // 1z-24 — 에이전트 폴더 보기(세부정보 절 · 팝업 · 옵션 · 문구)
     ("index.html", r#"aria-controls="detail_files"><span class="ico ico-folder lead" aria-hidden="true"></span>에이전트 폴더</button>"#, "#1z-24 결정 12 세부정보 절"),
@@ -611,14 +634,23 @@ const PRESENT: &[(&str, &str, &str)] = &[
     ("app", r#"el("iframe", { class: "viewer-html", sandbox: "", title: "HTML 보기(격리)", referrerpolicy: "no-referrer" })"#, "#1z-24 결정 18 HTML 격리"),
     ("app", "frame.srcdoc = htmlSrcdoc(text);", "#1z-24 결정 18 CSP srcdoc"),
     // 1z-25 — 레일 폴더
-    ("index.html", r#"<button type="button" id="rail_folder_add" class="rail-btn add add-text" title="새 폴더"><span class="ico ico-folder lead" aria-hidden="true"></span>폴더</button>"#, "#1z-25 결정 6 + 폴더"),
+    ("index.html", r#"<button type="button" id="rail_folder_add" class="rail-btn add add-text" title="새 필터"><span class="ico ico-building lead" aria-hidden="true"></span>필터</button>"#, "#1z-25 결정 6 · #1z-26 결정 6 · 14 + 필터(건물)"),
     ("app", r#"$("rail_me").after($("rail_folders"), $("rail_folder_add"), $("rail_folder_sep"), ...first, $("rail_sep"), ...second);"#, "#1z-25 결정 12 폴더 묶음은 늘 '나' 아래"),
     ("app", r#".filter((n) => (n.dataset.section ?? null) === d.section);"#, "#1z-25 결정 9 끌기는 같은 절(폴더 안 · 밖)끼리"),
     ("app", r#"if (e.type === "pointerup" && drop?.folder != null) placeInFolder(d.kind, d.id, drop.folder);"#, "#1z-25 결정 6 폴더 타일에 놓으면 넣기"),
     ("app", r#": ":not([data-section])"}`;"#, "#1z-25 결정 9 Alt + 화살표는 폴더 밖 타일끼리"),
-    ("app", r#"item("folder", "폴더로 옮기기 ▸","#, "#1z-25 결정 6 타일 메뉴"),
-    ("app", r#"item("folder-up", "폴더에서 빼기","#, "#1z-25 결정 6 타일 메뉴"),
-    ("app", "폴더만 지웁니다. 안의 상대 · 그룹 타일은 원래 자리로 돌아갑니다.", "#1z-25 결정 6 폴더 삭제"),
+    ("app", r#"item("building", "필터로 옮기기 ▸","#, "#1z-25 결정 6 · #1z-26 결정 6 타일 메뉴"),
+    ("app", r#"item("folder-up", "필터에서 빼기","#, "#1z-25 결정 6 · #1z-26 결정 6 타일 메뉴"),
+    ("app", "필터만 지웁니다. 안의 상대 · 그룹 타일은 원래 자리로 돌아갑니다.", "#1z-25 결정 6 · #1z-26 결정 6 필터 삭제"),
+    ("app", r#"el("span", { class: `tile-shape folder-shape ${tileTint(f.color)}`.trim(), "aria-hidden": "true" }, ico("building")),"#, "#1z-26 결정 6 · 14 필터 아이콘(건물) · 고른 색"),
+    ("app", r#"class: "folder-edit icon-btn","#, "#1z-26 결정 6 필터 연필"),
+    ("app", r#"{ class: "swatches", role: "group", "aria-label": "필터 아이콘 색" },"#, "#1z-26 결정 6 연필 상자 색 7"),
+    ("app.css", ".rail-folder-head:hover .folder-edit, .rail-folder-head:focus-within .folder-edit { opacity: 1; }", "#1z-26 결정 6 연필은 가리키거나 초점일 때"),
+    ("app", r#"api("PUT", "/api/settings", { ui_tile_size: railSize(w), ui_rail_width: w })"#, "#1z-26 결정 3 놓은 폭 그대로 저장(자석 없음)"),
+    ("app", "railWidthSaver.push(w);", "#1z-26 R1 레일 폭 저장 한 번에 하나 · 마지막 값만"),
+    ("app", r#"if (asked && presence(p).key === "offline") continue;"#, "#1z-26 R1 꺼진 상대 에이전트 목록을 배경으로 다시 묻지 않음"),
+    ("app", r#"}, "status_msg", refresh);"#, "#1z-26 R1 해제 상대 삭제 뒤 그룹 · 수 다시 읽기"),
+    ("app.css", "#app.tile-small { --rail-w: var(--rail-w-user, var(--rail-w-small)); }", "#1z-26 결정 3 놓은 폭은 넓은 화면에서만"),
     ("app", r#"el("span", { class: "rail-folder-empty", text: "비어 있음" })"#, "#1z-25 결정 13 빈 폴더"),
     ("app", "if (openWanted.has(f.id)) return { ...f, open: openWanted.get(f.id) };", "#1z-25 R1-1 저장 중 펼침이 새로 고침에 튀지 않음"),
     ("app", "const sending = openWanted.get(id);", "#1z-25 R1-1 펼침 저장은 폴더마다 한 줄 · 마지막 값"),
@@ -626,8 +658,26 @@ const PRESENT: &[(&str, &str, &str)] = &[
     ("app", "focusTile(t, f.id);", "#1z-25 R1-4 · R2-4 넣고 뺀 뒤 초점은 그 타일(접힌 폴더면 그 폴더)"),
     ("app", "if ((openTicks.get(f.id) ?? 0) !== (ticks.get(f.id) ?? 0) && shown.has(f.id)) return { ...f, open: shown.get(f.id) };", "#1z-25 R2-1 읽기 시작 뒤 누름은 옛 응답이 되돌리지 않음"),
     ("app", "if (folder && railSection(Number(folder.dataset.id)) !== d.section) {", "#1z-25 R2-3 자기 폴더 머리는 넣기가 아님"),
-    ("app.css", "#app.tile-small .rail-folder-body .rail-btn .tile-name { width: calc(var(--rail-w-small) - 64px - var(--sp-4)); }", "#1z-25 R2-2 들여쓴 이름 폭"),
+    ("app.css", "#app.tile-small .rail-folder-body .rail-btn .tile-name { width: calc(var(--rail-w) - 64px - var(--sp-4)); }", "#1z-25 R2-2 들여쓴 이름 폭 · #1z-26 결정 3 놓은 폭 따라"),
     ("app.css", ".rail-folders, .rail-folder, .rail-folder-body { flex-direction: row; }", "#1z-25 R1-2 좁은 화면 가로 레일"),
+    // 1z-26 — 대화 화면
+    ("app", "const kind = headKindIcon(conv);", "#1z-26 결정 11 대화 머리 유형 아이콘"),
+    ("view", r#"return conv.dir === "out" ? null : convKindIcon(conv);"#, "#1z-26 결정 11 내가 문의한 대화는 사람 아이콘 없음"),
+    ("app", r#"$("conv_title").className = titleColorClass(conv.title_color);"#, "#1z-26 결정 8 대화 제목 글자색"),
+    ("app", r#"el("span", { class: `room-title ${titleColorClass(c.title_color)}`.trim(), text: label.title }),"#, "#1z-26 결정 8 사이드바 · 즐겨찾기 · 에이전트 응답 글자색"),
+    ("app", r#"el("strong", { class: titleColorClass(c.title_color) || null, text: label.title }),"#, "#1z-26 결정 8 개요 목록 글자색"),
+    ("app", r#"out.push(el("hr", { class: "menu-sep" }), ...expandable("palette", "글자색", colors));"#, "#1z-26 결정 8 대화 ⋯ 글자색 ▸"),
+    ("app", r#"p ? "" : forgetBtn(g.peer, g.name),"#, "#1z-26 결정 7 개요 목록 페어링 해제 절 삭제"),
+    ("app", r#"p ? "" : forgetBtn(s.peer, s.name),"#, "#1z-26 결정 7 개요 미리보기 페어링 해제 절 삭제"),
+    ("app", "await api(\"POST\", `/api/peers/${id}/forget`);", "#1z-26 결정 7 기록 삭제 API"),
+    ("app", "if (!window.confirm(forgetAsk(name))) return;", "#1z-26 결정 7 확인 한 번"),
+    ("index.html", r#"<button id="req_btn" type="button" class="tool-btn" title="이 대화의 요청" aria-label="이 대화의 요청" aria-haspopup="menu">"#, "#1z-26 결정 11 머리 '요청 n'"),
+    ("app", r#"$("req_btn").addEventListener("click", (ev) => openHeadList("req", ev.currentTarget));"#, "#1z-26 결정 11 요청 목록"),
+    ("app", r#"$("saved_btn").addEventListener("click", (ev) => openHeadList("saved", ev.currentTarget));"#, "#1z-26 결정 11 북마크 목록"),
+    ("app", r#": [el("p", { class: "hint", text: "없음" })];"#, "#1z-26 결정 11 0건 없음"),
+    ("app", "go(`#c/${conv.id}/m/${r.id}`);", "#1z-26 결정 11 고르면 그 글로(스크롤 · 강조)"),
+    ("index.html", r#"<details id="detail_progress" class="detail-sec detail-progress">"#, "#1z-26 결정 10 진행 = 맨 아래 접힘"),
+    ("app", r#"return !$("detail").hidden && $("detail_progress").open;"#, "#1z-26 결정 10 이 PC 실행은 진행을 펼쳤을 때만 읽음"),
     ("tray.rs", "build(&[open, quit, guide],", "#1z-24 결정 24 트레이 메뉴 순서 열기 · 종료 · 매뉴얼"),
     ("app", "if (!menuOpen && closeTopViewer()) return;", "#1z-24 A6 ESC 맨 위 팝업(메뉴 · 검색 · 대화상자가 먼저)"),
     ("app", "ev.stopPropagation(); // 멘션 후보만 닫는다(파일 보기 팝업은 그대로)", "#1z-24 R1 입력 칸 Esc 가 팝업을 닫지 않음"),
@@ -638,6 +688,18 @@ const PRESENT: &[(&str, &str, &str)] = &[
 #[rustfmt::skip]
 const ABSENT: &[(&str, &str, &str)] = &[
     ("app+view", "REQ_FOLD", "#1z-24 결정 25 세부정보 요청 접기 없음"),
+    ("index.html+app+view", "window.alert", "#1z-26 결정 12 완료 · 실패 창 없음"),
+    ("app", r#"$("detail_saved_sec").scrollIntoView"#, "#1z-26 결정 11 머리 북마크는 세부정보로 옮기지 않고 목록"),
+    ("app", "sideList", "#1z-26 결정 9 사이드바 내 대화 줄도 머리 아이콘(목록 구분 인자 없음)"),
+    ("index.html+app+view", "새 폴더", "#1z-26 결정 6 레일 폴더 → 필터"),
+    ("index.html+app+view", "폴더로 옮기기", "#1z-26 결정 6 레일 폴더 → 필터"),
+    ("index.html+app+view", "폴더에서 빼기", "#1z-26 결정 6 레일 폴더 → 필터"),
+    ("index.html+app+view", "폴더 삭제", "#1z-26 결정 6 레일 폴더 → 필터"),
+    ("index.html+app+view", "폴더 이름", "#1z-26 결정 6 레일 폴더 → 필터"),
+    ("app", "Math.min(RAIL_W.max, Math.max(RAIL_W.min, from + e.clientX - start))", "#1z-26 결정 3 자석(놓으면 72 · 168) 없음"),
+    ("app", "을 저장했습니다", "#1z-26 결정 13 저장 완료 문구 없음(단추 ✓)"),
+    ("app", "agentSavedText", "#1z-26 결정 13 에이전트 저장 완료 문구 없음"),
+    ("index.html+app", "ico-filter lead", "#1z-26 결정 14 필터 아이콘 = 건물"),
     ("app+view", "더보기", "#1z-24 결정 25 세부정보 요청 접기 없음"),
     ("index.html+app+view", "내려받기", "#1z-24 결정 5 파일 보기에 저장 · 내려받기 없음"),
     ("index.html+app+view", "download", "#1z-24 결정 5 파일 보기에 저장 · 내려받기 없음"),
@@ -1036,5 +1098,16 @@ fn token_contrast() {
             cases += 1;
         }
     }
-    assert_eq!(cases, 102);
+    // 대화 이름 글자색(#1z-26 결정 8) — 글자용 여섯 색 × 바탕 여섯(목록 · 카드 · 올림 · 옅은 · 강조 옅은 · 사이드바) × 두 테마(4.5:1)
+    for dark in [false, true] {
+        let p = if dark { "dark-" } else { "" };
+        for c in ["agent-tile", "peer-1", "peer-2", "peer-3", "peer-4", "peer-5"] {
+            for bg in ["bg", "surface", "surface-2", "subtle", "accent-soft", "sidebar"] {
+                let r = contrast(token(&format!("{p}tc-{c}")), token(&format!("{p}{bg}")));
+                assert!(r >= 4.5, "글자색 {p}tc-{c} / {bg} {r:.2}");
+                cases += 1;
+            }
+        }
+    }
+    assert_eq!(cases, 174);
 }

@@ -172,7 +172,7 @@ export function selectTile(t) {
   } else if (state.railPeer !== t.id || state.railGroup != null) pickTile(t.id);
 }
 
-/// 타일 메뉴 — "타일 편집"(이름 · 그림) · "이미지 지우기"(그림이 있을 때) · 위로 · 아래로 옮기기 · 폴더로 옮기기 ▸ · 폴더에서 빼기 · 그룹이면 "그룹 삭제"(확인 한 번 —
+/// 타일 메뉴 — "타일 편집"(이름 · 그림) · "이미지 지우기"(그림이 있을 때) · 위로 · 아래로 옮기기 · 필터로 옮기기 ▸ · 필터에서 빼기 · 그룹이면 "그룹 삭제"(확인 한 번 —
 /// 대화는 지우지 않는다).
 export function openTileMenu(t, anchor) {
   const now = tileNow(t);

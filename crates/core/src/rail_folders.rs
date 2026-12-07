@@ -1,4 +1,4 @@
-//! 레일 폴더 — 이 PC 에만 있는 상대 · 그룹 **타일** 보기 묶음(D37 그룹 = 대화 묶음과 다르다). 한 타일은 한 폴더에만(소속 표의 키),
+//! 레일 폴더(화면 이름 '필터') — 이 PC 에만 있는 상대 · 그룹 **타일** 보기 묶음(D37 그룹 = 대화 묶음과 다르다). 한 타일은 한 폴더에만(소속 표의 키),
 //! 폴더 안 폴더 없음. 상대 PC 에 알리지 않는다. 외래 키를 켜지 않는 DB 라 폴더 · 상대 · 그룹을 지울 때 소속도 함께 지운다.
 use rusqlite::{Connection, OptionalExtension, params};
 
@@ -12,20 +12,22 @@ pub struct Folder {
     pub pos: i64,
     /// 레일에서 펼침(이 PC 에 기억).
     pub open: bool,
+    /// 아이콘 바탕색 — [`crate::agents::ICON_COLORS`] 중 하나(처음 `white`).
+    pub color: String,
     /// 든 타일 — (종류, id), 종류 · id 순.
     pub items: Vec<(String, i64)>,
 }
 
-/// 이름 — [`crate::groups::clean_name`] 과 같은 규칙(1 ~ 40자 · 제어 문자 없음), 문구만 폴더.
+/// 이름 — [`crate::groups::clean_name`] 과 같은 규칙(1 ~ 40자 · 제어 문자 없음), 문구만 필터.
 pub fn clean_name(name: &str) -> Result<String, String> {
-    crate::groups::clean_name(name).map_err(|_| format!("폴더 이름은 1 ~ {}자, 제어 문자 없이", crate::groups::NAME_CHARS))
+    crate::groups::clean_name(name).map_err(|_| format!("필터 이름은 1 ~ {}자, 제어 문자 없이", crate::groups::NAME_CHARS))
 }
 
 /// 레일 순서(자리, 같으면 id).
 pub fn list(conn: &Connection) -> rusqlite::Result<Vec<Folder>> {
     let mut folders: Vec<Folder> = conn
-        .prepare("SELECT id, name, pos, open FROM rail_folders ORDER BY pos, id")?
-        .query_map([], |r| Ok(Folder { id: r.get(0)?, name: r.get(1)?, pos: r.get(2)?, open: r.get(3)?, items: Vec::new() }))?
+        .prepare("SELECT id, name, pos, open, color FROM rail_folders ORDER BY pos, id")?
+        .query_map([], |r| Ok(Folder { id: r.get(0)?, name: r.get(1)?, pos: r.get(2)?, open: r.get(3)?, color: r.get(4)?, items: Vec::new() }))?
         .collect::<rusqlite::Result<_>>()?;
     let mut q = conn.prepare("SELECT folder_id, kind, item_id FROM rail_folder_items ORDER BY kind, item_id")?;
     for r in q.query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?, r.get::<_, i64>(2)?)))? {
@@ -52,10 +54,10 @@ pub fn name_taken(conn: &Connection, name: &str, except: Option<i64>) -> rusqlit
     .map(|o| o.is_some())
 }
 
-/// 새 폴더는 폴더 묶음 끝에, 펼친 채. 이름은 [`clean_name`] 을 거친 값.
+/// 새 폴더는 폴더 묶음 끝에, 펼친 채 · 흰색. 이름은 [`clean_name`] 을 거친 값.
 pub fn add(conn: &Connection, name: &str) -> rusqlite::Result<Folder> {
     conn.execute(
-        "INSERT INTO rail_folders (name, pos, open) VALUES (?1, (SELECT coalesce(max(pos), -1) + 1 FROM rail_folders), 1)",
+        "INSERT INTO rail_folders (name, pos, open, color) VALUES (?1, (SELECT coalesce(max(pos), -1) + 1 FROM rail_folders), 1, 'white')",
         [name],
     )?;
     by_id(conn, conn.last_insert_rowid()).map(|f| f.expect("방금 쓴 폴더"))
@@ -64,6 +66,11 @@ pub fn add(conn: &Connection, name: &str) -> rusqlite::Result<Folder> {
 /// 없는 폴더면 `false`.
 pub fn rename(conn: &Connection, id: i64, name: &str) -> rusqlite::Result<bool> {
     Ok(conn.execute("UPDATE rail_folders SET name = ?2 WHERE id = ?1", params![id, name])? == 1)
+}
+
+/// 아이콘 색 — 값 검사는 부르는 쪽([`crate::run_opts::clean_tile_color`]). 없는 폴더면 `false`.
+pub fn set_color(conn: &Connection, id: i64, color: &str) -> rusqlite::Result<bool> {
+    Ok(conn.execute("UPDATE rail_folders SET color = ?2 WHERE id = ?1", params![id, color])? == 1)
 }
 
 /// 펼침 · 접힘. 없는 폴더면 `false`.
@@ -94,7 +101,7 @@ pub fn put(conn: &Connection, kind: &str, item: i64, folder: Option<i64>) -> rus
     match folder {
         Some(f) => {
             if !tx.prepare("SELECT 1 FROM rail_folders WHERE id = ?1")?.exists([f])? {
-                return Ok(Err(format!("없는 폴더 {f}")));
+                return Ok(Err(format!("없는 필터 {f}")));
             }
             tx.execute(
                 "INSERT INTO rail_folder_items (kind, item_id, folder_id) VALUES (?1, ?2, ?3)

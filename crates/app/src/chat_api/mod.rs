@@ -112,6 +112,7 @@ pub fn routes(chat: Arc<Chat>) -> Router {
         .route("/api/activity/seen", axum::routing::post(activity_seen))
         .route("/api/saved", get(saved_list))
         .route("/api/peers/{id}/agents", get(remote_agents))
+        .route("/api/peers/{id}/forget", axum::routing::post(forget_unpaired))
         .route(
             "/api/conversations",
             get(list_conversations).post(start_conversation),
@@ -129,6 +130,10 @@ pub fn routes(chat: Arc<Chat>) -> Router {
             axum::routing::post(read_conversation),
         )
         .route("/api/conversations/{id}/info", get(conversation_info))
+        .route(
+            "/api/conversations/{id}/memo",
+            get(get_memo).put(put_memo),
+        )
         .route("/api/conversations/{id}/files", get(conversation_files))
         .route("/api/conversations/{id}/file", get(conversation_file))
         .route(
@@ -264,6 +269,7 @@ fn summary_json(s: &chat::Summary) -> Value {
     v["last_state"] = json!(s.last_state.map(|st| st.as_str()));
     v["last_at"] = json!(s.last_at);
     v["starred"] = json!(s.starred);
+    v["title_color"] = json!(s.title_color);
     v["unread"] = json!(s.unread);
     v["pos"] = json!(s.pos);
     // 대화방 목록 미리보기 — 마지막 글.

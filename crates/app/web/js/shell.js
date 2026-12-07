@@ -5,7 +5,7 @@ import { state } from "./core/state.js";
 import { railFace } from "./core/widgets.js";
 import { keepsConversation } from "./logic/conv.js";
 import { presenceOf } from "./logic/peer.js";
-import { RAIL_W, groupLeaves, inGroup, peerLeaves } from "./logic/rail.js";
+import { groupLeaves, inGroup, peerLeaves, railWidthFor } from "./logic/rail.js";
 import { portText } from "./logic/settings.js";
 import { newMenu, profileMenu, route } from "./logic/shell.js";
 import { loadActivity, loadSaved } from "./activity.js";
@@ -58,7 +58,19 @@ export function applyTheme(theme) {
 /// 레일 타일 크기 — 작게 = 작은 아이콘 + 오른쪽 이름 한 줄(레일이 넓어진다, `app.css` `#app.tile-small`).
 export function applyTileSize(size) {
   $("app").classList.toggle("tile-small", size === "small");
-  $("rail_resize").setAttribute("aria-valuenow", String(size === "small" ? RAIL_W.small : RAIL_W.normal));
+  railAria();
+}
+
+/// 레일 폭(px) — `--rail-w-user`(넓은 화면만 쓴다, `app.css`). `null` = 타일 크기의 기본 폭.
+export function applyRailWidth(w) {
+  if (w == null) $("app").style.removeProperty("--rail-w-user");
+  else $("app").style.setProperty("--rail-w-user", w + "px");
+  railAria();
+}
+
+function railAria() {
+  const w = parseInt($("app").style.getPropertyValue("--rail-w-user"), 10) || railWidthFor($("app").classList.contains("tile-small") ? "small" : "normal");
+  $("rail_resize").setAttribute("aria-valuenow", String(w));
 }
 
 /// 해시로 이동 — 이미 그 해시면 hashchange 가 없으므로 바로 다시 그린다(빈 해시 = `#`).

@@ -112,13 +112,10 @@ pub fn name_taken(conn: &Connection, name: &str, except: Option<i64>) -> rusqlit
     .map(|o| o.is_some())
 }
 
-/// 새 그룹은 레일 그룹 끝에 · 색은 여섯 중 무작위. 이름은 [`clean_name`] 을 거친 값.
+/// 새 그룹은 레일 그룹 끝에 · 색은 흰색. 이름은 [`clean_name`] 을 거친 값.
 pub fn add(conn: &Connection, name: &str) -> rusqlite::Result<Group> {
     conn.execute(
-        &format!(
-            "INSERT INTO groups (name, pos, color) VALUES (?1, (SELECT coalesce(max(pos), -1) + 1 FROM groups), {})",
-            crate::run_opts::TILE_COLOR_RANDOM
-        ),
+        "INSERT INTO groups (name, pos, color) VALUES (?1, (SELECT coalesce(max(pos), -1) + 1 FROM groups), 'white')",
         [name],
     )?;
     by_id(conn, conn.last_insert_rowid()).map(|g| g.expect("방금 쓴 그룹"))

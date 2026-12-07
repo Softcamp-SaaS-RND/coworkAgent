@@ -1,7 +1,7 @@
 // 요청 — 상태 · 이동 · 보드 · 보관.
 import { bubbleSide } from "./author.js";
 import { convClosed, convLabel } from "./conv.js";
-import { preview, shortName } from "./format.js";
+import { formatTime, preview, shortName } from "./format.js";
 
 /// 요청 상태 문구(an_core `ReqState`).
 export const REQ_STATES = { wait: "대기", accepted: "수용", rejected: "반려", done: "완료" };
@@ -110,4 +110,10 @@ export function reqFeedback(m) {
 /// 세부정보 '요청' — 그 대화의 요청 글 전부(최근 글부터, 접기 없음).
 export function detailReqs(ms) {
   return ms.filter((m) => m.author === "human" && m.request).reverse();
+}
+
+/// 대화 머리 '북마크' · '요청' 떠 있는 목록의 줄 — 최근 글부터, 본문 한 줄 · 시각(요청은 상태 · 시각). `kind` = `saved` · `req`.
+export function headList(ms, kind) {
+  const rows = kind === "req" ? detailReqs(ms) : ms.filter((m) => m.saved).reverse();
+  return rows.map((m) => ({ id: m.id, text: preview(m.text), sub: [kind === "req" ? askTag(m) : "", formatTime(m.created_at)].filter(Boolean).join(" · ") }));
 }

@@ -39,7 +39,7 @@ fn db_schema_version_kept_on_reopen() {
     let root = temp_root("dbver");
     let paths = Paths::under(&root);
     paths.ensure().unwrap();
-    assert_eq!(db::SCHEMA_VERSION, 34);
+    assert_eq!(db::SCHEMA_VERSION, 36);
     {
         // 00 이 남긴 스키마 1 파일 — 열면 2 로 오른다.
         let conn = rusqlite::Connection::open(paths.db_file()).unwrap();
@@ -631,7 +631,7 @@ fn schema26_agent_color() {
     assert_eq!(db::user_version(&conn).unwrap(), db::SCHEMA_VERSION);
     let old = agents::by_id(&conn, 5).unwrap().unwrap();
     assert_eq!(old.color, agents::ICON_COLORS[0], "있던 에이전트는 기본 색");
-    assert_eq!(agents::add(&conn, "new", "/n", "").unwrap().color, "agent-tile", "새 에이전트도 기본 색");
+    assert_eq!(agents::add(&conn, "new", "/n", "").unwrap().color, "white", "새 에이전트는 흰색(스키마 35 뒤 처음 색)");
     conn.execute_batch(
         "INSERT INTO peers (id, spki, name, host, addr, round, created_at) VALUES (1, x'01', 'p', 'h', '1.2.3.4:1', 'r', 0);
          INSERT INTO conversations (id, uuid, peer_id, agent, dir, session, created_at) VALUES (1, 'c1', 1, 'old', 'in', 's1', 0);",
@@ -724,7 +724,7 @@ fn schema28_conv_info() {
     assert!(chat::info(&conn, 9).unwrap().is_none(), "없는 대화");
 }
 
-/// 29(#1z-15): 상대 · 그룹 타일 색 — 있던 행 · 새 행은 여섯 중 무작위 한 색(저장), 다시 hello 해도 그대로, 색만 바꾼다. '나' = 설정(빈 값 = 흑연).
+/// 29(#1z-15): 상대 · 그룹 타일 색 — 있던 행은 여섯 중 무작위 한 색(저장), 새 행은 흰색(#1z-26), 다시 hello 해도 그대로, 색만 바꾼다. '나' = 설정(빈 값 = 흑연).
 #[test]
 fn schema29_tile_color() {
     use an_core::{agents::ICON_COLORS, groups, peers, run_opts, settings};
@@ -747,17 +747,9 @@ fn schema29_tile_color() {
     let g = groups::by_id(&conn, 1).unwrap().unwrap();
     assert!(ICON_COLORS.contains(&g.color.as_str()), "있던 그룹 = 여섯 중 하나: {}", g.color);
     assert_eq!(peers::by_id(&conn, 1).unwrap().unwrap().color, old.color, "저장 — 다시 읽어도 같다");
-    // 새 상대 · 그룹 여럿 — 모두 여섯 안, 무작위라 한 색만 나오지 않는다(30 개가 다 같을 확률 6^-29).
-    let mut seen = std::collections::HashSet::new();
-    for i in 0..30u8 {
-        let p = peers::upsert(&conn, &[10, i], "n", "h", "1.2.3.4:9", "r").unwrap();
-        assert!(ICON_COLORS.contains(&p.color.as_str()));
-        seen.insert(p.color);
-        let ng = groups::add(&conn, &format!("g{i}")).unwrap();
-        assert!(ICON_COLORS.contains(&ng.color.as_str()));
-        seen.insert(ng.color);
-    }
-    assert!(seen.len() > 1, "무작위: {seen:?}");
+    // 새 상대 · 그룹 — 흰색.
+    assert_eq!(peers::upsert(&conn, &[10, 0], "n", "h", "1.2.3.4:9", "r").unwrap().color, "white");
+    assert_eq!(groups::add(&conn, "g0").unwrap().color, "white");
     // 색 바꾸기 — 다시 hello(upsert)해도 이 PC 의 색은 남는다.
     assert!(peers::set_color(&conn, 1, "peer-4").unwrap());
     peers::upsert(&conn, &[1u8], "p2", "h2", "1.2.3.4:2", "r2").unwrap();
@@ -983,7 +975,7 @@ fn agents_icons_length_mismatch_blank() {
     assert_eq!(an_core::agents::clean_remote_icons(&names, &["owl".to_string()]), ["", ""]);
 }
 
-/// 흰색(투명 바탕) — 색 목록 끝 · 타일 색 검사가 받음 · 상대 · 그룹 처음 무작위 색에는 없음(여섯 중).
+/// 흰색(투명 바탕) — 색 목록 끝 · 타일 색 검사가 받음 · 새 상대 · 그룹 처음 색.
 #[test]
 fn icon_color_white() {
     use an_core::{agents::ICON_COLORS, groups, peers, run_opts};
@@ -996,12 +988,10 @@ fn icon_color_white() {
     let paths = Paths::under(&root);
     paths.ensure().unwrap();
     let conn = db::open(&paths.db_file()).unwrap();
-    for i in 0..60u8 {
-        let p = peers::upsert(&conn, &[20, i], "n", "h", "1.2.3.4:9", "r").unwrap();
-        assert!(ICON_COLORS[..6].contains(&p.color.as_str()), "처음 색은 흰색 아님: {}", p.color);
-        let g = groups::add(&conn, &format!("w{i}")).unwrap();
-        assert!(ICON_COLORS[..6].contains(&g.color.as_str()), "처음 색은 흰색 아님: {}", g.color);
-    }
+    let p = peers::upsert(&conn, &[20, 0], "n", "h", "1.2.3.4:9", "r").unwrap();
+    assert_eq!(p.color, "white", "새 상대 처음 색 = 흰색(#1z-26)");
+    assert_eq!(groups::add(&conn, "w0").unwrap().color, "white", "새 그룹 처음 색 = 흰색(#1z-26)");
+    assert!(peers::set_color(&conn, 1, "peer-2").unwrap());
     assert!(peers::set_color(&conn, 1, "white").unwrap());
     assert_eq!(peers::by_id(&conn, 1).unwrap().unwrap().color, "white", "고르면 저장");
 }

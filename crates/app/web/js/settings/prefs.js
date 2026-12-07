@@ -4,6 +4,7 @@ import { $, act, el } from "../core/dom.js";
 import { state } from "../core/state.js";
 import { setDateFormat } from "../logic/format.js";
 import { peerWeeksOptions } from "../logic/peer.js";
+import { railWidthFor } from "../logic/rail.js";
 import { EFFORTS, MODELS } from "../logic/settings.js";
 import { renderRuns } from "../detail.js";
 import { refresh } from "../events.js";
@@ -11,7 +12,7 @@ import { applyHomeZoom } from "../home.js";
 import { loadPeerMessages } from "../peers.js";
 import { applyRailOrder, renderRail } from "../rail.js";
 import { renderPeerList } from "./conn.js";
-import { applyTheme, applyTileSize, renderAvatar } from "../shell.js";
+import { applyRailWidth, applyTheme, applyTileSize, renderAvatar } from "../shell.js";
 import { renderSideHead, setSideWidth } from "../sidebar.js";
 
 /// 설정 입력 — 입력 id = 설정 이름.
@@ -52,6 +53,7 @@ export function fillPrefs(s) {
   if (s.ui_theme !== undefined) applyTheme(s.ui_theme);
   if (s.ui_rail_order !== undefined) applyRailOrder(s.ui_rail_order);
   if (s.ui_tile_size !== undefined) applyTileSize(s.ui_tile_size);
+  if (s.ui_rail_width !== undefined) applyRailWidth(s.ui_rail_width);
   if (s.ui_date_format !== undefined) setDateFormat(s.ui_date_format);
   if (s.notify_paused !== undefined || s.focus !== undefined) $("bell").classList.toggle("paused", s.notify_paused === true || s.focus === true);
   if (s.me_alias !== undefined || s.me_icon !== undefined || s.me_color !== undefined) {
@@ -74,7 +76,8 @@ for (const key of PREFS) {
     input.disabled = true;
     act("설정", async () => {
       try {
-        await saveSettings({ [key]: value });
+        // 타일 크기를 고르면 레일 폭도 그 크기의 기본 폭으로.
+        await saveSettings(key === "ui_tile_size" ? { ui_tile_size: value, ui_rail_width: railWidthFor(value) } : { [key]: value });
         if (key === "claude_model" || key === "claude_effort") renderPeerList(); // 상대별 칸의 "기본값(…)" 문구
         if (key === "ui_date_format") refresh(); // 서명의 시각 열쇠가 바뀌어 그린 시각을 새 방식으로 다시 그린다
         if (key === "ui_peer_weeks") {
@@ -85,7 +88,7 @@ for (const key of PREFS) {
       } catch (e) {
         // 저장이 실패하면 서버 값으로 되돌린다 — 화면과 실제 설정이 어긋나지 않게.
         const now = await api("GET", "/api/settings").catch(() => ({}));
-        fillPrefs({ [key]: now[key] });
+        fillPrefs(key === "ui_tile_size" ? { ui_tile_size: now.ui_tile_size, ui_rail_width: now.ui_rail_width } : { [key]: now[key] });
         throw e;
       } finally {
         input.disabled = false;

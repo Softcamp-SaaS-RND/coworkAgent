@@ -2,7 +2,7 @@ use rusqlite::OptionalExtension;
 pub use rusqlite::{Connection, Error};
 use std::path::Path;
 
-pub const SCHEMA_VERSION: i64 = 34;
+pub const SCHEMA_VERSION: i64 = 36;
 
 /// DB 오류를 `io::Error` 로 — 상위 크레이트가 `map_err(db_err)` 로 쓴다(`Error` 는 rusqlite 것이라 `From` 을 구현할 수 없다).
 pub fn db_err(e: Error) -> std::io::Error {
@@ -683,7 +683,7 @@ pub fn open(path: &Path) -> rusqlite::Result<Connection> {
         tx.execute_batch("PRAGMA user_version = 28;")?;
         tx.commit()?;
     }
-    // 29: 상대 · 그룹 타일 색(이 PC 표시) — 있던 행은 여섯 중 무작위 한 색을 한 번 정해 저장한다.
+    // 29: 상대 · 그룹 타일 색(이 PC 표시) — 있던 행은 여섯 중 무작위 한 색을 한 번 정해 저장한다(새 행은 흰색 — `peers::upsert` · `groups::add`).
     if v < 29 {
         let tx = conn.unchecked_transaction()?;
         for table in ["peers", "groups"] {
@@ -790,6 +790,29 @@ pub fn open(path: &Path) -> rusqlite::Result<Connection> {
              PRAGMA user_version = 34;
              COMMIT;",
         )?;
+    }
+    // 35: 필터(레일 폴더) 아이콘 색 · 대화 이름 글자색(둘 다 이 PC 에만). 있던 필터는 흰색(전에는 색이 없었다), 대화는 기본(NULL).
+    if v < 35 {
+        let tx = conn.unchecked_transaction()?;
+        for (table, col, ty) in [
+            ("rail_folders", "color", "TEXT NOT NULL DEFAULT 'white'"),
+            ("conversations", "title_color", "TEXT"),
+        ] {
+            if !has_column(&tx, table, col)? {
+                tx.execute_batch(&format!("ALTER TABLE {table} ADD COLUMN {col} {ty};"))?;
+            }
+        }
+        tx.execute_batch("PRAGMA user_version = 35;")?;
+        tx.commit()?;
+    }
+    // 36: 대화 메모(이 PC 에만 — 상대 · 관람자에 보내지 않는 사용자 기록). NULL = 없음.
+    if v < 36 {
+        let tx = conn.unchecked_transaction()?;
+        if !has_column(&tx, "conversations", "memo")? {
+            tx.execute_batch("ALTER TABLE conversations ADD COLUMN memo TEXT;")?;
+        }
+        tx.execute_batch("PRAGMA user_version = 36;")?;
+        tx.commit()?;
     }
     Ok(conn)
 }

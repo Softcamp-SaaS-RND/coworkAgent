@@ -165,7 +165,7 @@ async fn agents_crud_api() {
     assert!(again["uid"].as_str().is_some_and(|u| !u.is_empty()) && again["uid"] != first["uid"], "{first} {again}");
     assert_eq!(call(port, &h, "DELETE", &spath, "").await.0, 204);
     // 아이콘 색(#1z-7) — 기본 agent-tile, 목록 안 값은 바뀌고 다시 읽어도 남음, 목록 밖 400 · 그대로.
-    assert_eq!(made["color"].as_str(), Some("agent-tile"));
+    assert_eq!(made["color"].as_str(), Some("white"), "새 에이전트 처음 색");
     let cpath = format!("/api/agents/{}", made["id"]);
     let (code, c) = call(port, &h, "PATCH", &cpath, r#"{"color":"peer-4"}"#).await;
     assert_eq!((code, c["color"].as_str(), &c["folder"]), (200, Some("peer-4"), &made["folder"]), "{c}");

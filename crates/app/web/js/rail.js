@@ -7,19 +7,20 @@ import { railFace, tileName } from "./core/widgets.js";
 import { peerAgentsNext, peerIconMap } from "./logic/agent.js";
 import { keepsConversation } from "./logic/conv.js";
 import { displayName } from "./logic/format.js";
-import { presence, tileUnread } from "./logic/peer.js";
-import { RAIL_W, folderPicked, folderUnread, groupNameError, groupUnread, inGroup, railSection, railSize, splitByFolder, tileKeeps } from "./logic/rail.js";
+import { presence, tileTint, tileUnread } from "./logic/peer.js";
+import { clampRailW, folderPicked, folderUnread, groupNameError, groupUnread, inGroup, railSection, railSize, railWidthFor, splitByFolder, tileKeeps } from "./logic/rail.js";
 import { route } from "./logic/shell.js";
+import { SendLatest } from "./logic/sync.js";
 import { renderAgentsView } from "./agents.js";
 import { fillPeerSelects } from "./compose.js";
 import { openConversation, renderConvHead } from "./conv.js";
 import { keepFocus, keepOrder, orderStamp, railDragging, tileGrab } from "./drag.js";
 import { refreshHome } from "./home.js";
 import { renderPeerList } from "./settings/conn.js";
-import { applyTileSize, go } from "./shell.js";
-import { loadCounts, renderConvList, renderSideHead, renderSideNav } from "./sidebar.js";
+import { applyRailWidth, applyTileSize, go } from "./shell.js";
+import { loadCounts, renderConvList, renderSideHead, renderSideNav, renderStarred } from "./sidebar.js";
 import { closeTileEdit, tileMenuEvent } from "./tiles.js";
-import { folderMenuEvent } from "./folders.js";
+import { folderMenuEvent, openFolderEdit } from "./folders.js";
 
 /// 레일 타일 순서 — 폴더 묶음(폴더 · 폴더 +)은 늘 '나' 바로 아래, 그 뒤 상대 묶음(상대 타일 · +)과 그룹 묶음(그룹 타일 · 그룹 +)의 앞뒤.
 /// DOM 을 옮겨 Tab 순서도 화면과 같다(CSS `order` 는 어긋남).
@@ -66,7 +67,7 @@ export function renderRail() {
     state.settings.me_color,
     paired.map((p) => [p.id, displayName(p), p.host, p.icon, p.color, unread.get(p.id) ?? 0, presence(p).text]),
     state.groups.map((g) => [g.id, g.name, g.icon, g.color, groupUnread(state.convs, g), inGroup(state.convs, g).length]),
-    state.railFolders.map((f) => [f.id, f.name, f.open, f.items.map((i) => `${i.kind}:${i.id}`)]),
+    state.railFolders.map((f) => [f.id, f.name, f.color, f.open, f.items.map((i) => `${i.kind}:${i.id}`)]),
   ];
   if (unchanged($("rail"), JSON.stringify(sig))) return;
   const me = $("rail_me");
@@ -130,7 +131,8 @@ function groupTile(g, section) {
   );
 }
 
-/// 폴더 — 폴더 타일(폴더 그림 · 이름, 누르면 그 자리에서 펼침 / 접힘) + 펼쳤으면 안 타일(상대 먼저 · 그룹 뒤). 접혔을 때만 배지(안 읽음 합) · 고름 표시.
+/// 필터 — 필터 타일(필터 그림 · 고른 색 · 이름, 누르면 그 자리에서 펼침 / 접힘) + 연필(가리키거나 초점이면 보임 — 이름 · 색 · 삭제) + 펼쳤으면 안 타일
+/// (상대 먼저 · 그룹 뒤). 접혔을 때만 배지(안 읽음 합) · 고름 표시.
 function folderBlock(f, part, unread) {
   const n = f.open ? 0 : folderUnread(part, unread, state.convs);
   const picked = !f.open && folderPicked(part, state.railPeer, state.railGroup);
@@ -142,22 +144,29 @@ function folderBlock(f, part, unread) {
       "data-drag": "rail_folder",
       "data-id": String(f.id),
       "aria-expanded": String(f.open),
-      title: `폴더 ${f.name}`,
-      "aria-label": `폴더 ${f.name}${n ? ` · 안 읽음 ${n}` : ""}${picked ? " · 고른 타일 있음" : ""}`,
+      title: `필터 ${f.name}`,
+      "aria-label": `필터 ${f.name}${n ? ` · 안 읽음 ${n}` : ""}${picked ? " · 고른 타일 있음" : ""}`,
       onpointerdown: tileGrab,
       onclick: () => toggleFolder(f.id),
       oncontextmenu: (ev) => folderMenuEvent(ev, f.id),
     },
-    el("span", { class: "tile-shape folder-shape", "aria-hidden": "true" }, ico("folder")),
+    el("span", { class: `tile-shape folder-shape ${tileTint(f.color)}`.trim(), "aria-hidden": "true" }, ico("building")),
     tileName(f.name),
     n ? el("span", { class: "rail-badge", "aria-hidden": "true", text: n > 99 ? "99+" : String(n) }) : "",
   );
   const section = railSection(f.id);
   const inner = [...part.peers.map((p) => peerTile(p, unread, section)), ...part.groups.map((g) => groupTile(g, section))];
   const body = f.open
-    ? [el("div", { class: "rail-folder-body", role: "group", "aria-label": `폴더 ${f.name}` }, ...(inner.length ? inner : [el("span", { class: "rail-folder-empty", text: "비어 있음" })]))]
+    ? [el("div", { class: "rail-folder-body", role: "group", "aria-label": `필터 ${f.name}` }, ...(inner.length ? inner : [el("span", { class: "rail-folder-empty", text: "비어 있음" })]))]
     : [];
-  return el("div", { class: "rail-folder" }, tile, ...body);
+  const edit = el("button", {
+    type: "button",
+    class: "folder-edit icon-btn",
+    title: `필터 ${f.name} 고치기`,
+    "aria-label": `필터 ${f.name} 고치기 — 이름 · 색 · 삭제`,
+    onclick: (ev) => openFolderEdit(f.id, ev.currentTarget),
+  }, ico("pencil"));
+  return el("div", { class: "rail-folder" }, el("div", { class: "rail-folder-head" }, tile, edit), ...body);
 }
 
 /// 레일 타일 — 폴더 묶음(폴더 · 펼친 안 타일), 폴더에 들지 않은 상대 · 그룹 타일(그룹은 구분선 뒤).
@@ -189,7 +198,7 @@ export async function loadFolders() {
       return f;
     });
   } catch (e) {
-    $("status_msg").textContent = "폴더 목록 오류: " + e.message;
+    $("status_msg").textContent = "필터 목록 오류: " + e.message;
     return;
   }
   renderRail();
@@ -212,7 +221,7 @@ export function toggleFolder(id) {
       if (openWanted.get(id) === sending) openWanted.delete(id);
     } catch (e) {
       if (openWanted.get(id) === sending) openWanted.delete(id); // 그 사이 다시 눌렀으면 그 바람은 다음 줄이 보낸다
-      $("status_msg").textContent = "폴더 펼침 저장 실패: " + e.message;
+      $("status_msg").textContent = "필터 펼침 저장 실패: " + e.message;
       await loadFolders();
     }
   });
@@ -229,7 +238,7 @@ export async function placeInFolder(kind, id, folder) {
     await api("PUT", "/api/rail-folders/items", { kind, id, folder });
   } catch (e) {
     ok = false;
-    $("status_msg").textContent = (folder == null ? "폴더에서 빼기 실패: " : "폴더에 넣기 실패: ") + e.message;
+    $("status_msg").textContent = (folder == null ? "필터에서 빼기 실패: " : "필터에 넣기 실패: ") + e.message;
   }
   await loadFolders();
   return ok;
@@ -332,6 +341,9 @@ export async function loadPeerAgents(id) {
   }
   state.peerAgentsAt.set(id, Date.now());
   if (route(location.hash).view === "agents") renderAgentsView();
+  // 사이드바 · 즐겨찾기 줄 머리의 상대 에이전트 아이콘 — 서명에 아이콘이 들어 있어 바뀐 경우에만 다시 그린다.
+  renderConvList();
+  if (route(location.hash).view === "starred") renderStarred();
   // 열린 대화의 말풍선 아이콘 — 서명(`messagesSig`)에 아이콘이 들어 있어 바뀐 경우에만 다시 그린다.
   if (state.current?.peer_id === id && route(location.hash).view === "conversation") openConversation(state.current);
 }
@@ -426,15 +438,37 @@ export async function changeGroup(id, add, remove) {
   return ok;
 }
 
-// 레일 폭(손잡이 끌기 · ← → 키) — 끄는 동안 폭이 따라가고 120px 기준으로 아이콘이 바뀐다. 놓으면 크게(72px) · 작게(168px) 중
-// 가까운 쪽으로 맞추고 설정 "타일 크기" 에 저장한다(설정 화면 선택도 같이).
+// 레일 폭(손잡이 끌기 · ← → 키) — 끄는 동안 폭이 따라가고 120px 기준으로 아이콘이 바뀐다. 놓은 폭 그대로 설정 "레일 폭" · "타일 크기" 에
+// 함께 저장한다(설정 화면 선택도 같이). ← → = 크게(72px) · 작게(168px).
 
-export function saveTileSize(size) {
+/// 저장은 한 번에 하나 · 마지막 값만(`SendLatest` — 빠른 ← → · 연이은 끌기의 옛 폭이 늦게 닿아 덮지 않게). 실패하면 서버 값으로 되돌린다.
+const railWidthSaver = new SendLatest(async (w) => {
+  try {
+    await api("PUT", "/api/settings", { ui_tile_size: railSize(w), ui_rail_width: w });
+  } catch (e) {
+    $("status_msg").textContent = "레일 폭 저장 실패: " + e.message;
+    // 뒤에 고른 폭이 줄에 있으면 되돌리지 않는다 — 그 저장이 곧 간다(되돌리면 성공한 새 폭 위에 옛 폭이 남는다).
+    if (railWidthSaver.waiting) return;
+    try {
+      const s = await api("GET", "/api/settings");
+      if (railWidthSaver.waiting) return;
+      state.settings = { ...state.settings, ui_tile_size: s.ui_tile_size, ui_rail_width: s.ui_rail_width };
+      applyTileSize(s.ui_tile_size);
+      applyRailWidth(s.ui_rail_width);
+      $("ui_tile_size").value = s.ui_tile_size;
+    } catch {
+      // 다시 읽지도 못하면 화면은 고른 대로 — 다음 저장 · 다시 열기에서 맞춘다
+    }
+  }
+});
+
+export function saveRailWidth(w) {
+  const size = railSize(w);
   applyTileSize(size);
+  applyRailWidth(w);
   $("ui_tile_size").value = size;
-  api("PUT", "/api/settings", { ui_tile_size: size }).catch((e) => {
-    $("status_msg").textContent = "타일 크기 저장 실패: " + e.message;
-  });
+  state.settings = { ...state.settings, ui_tile_size: size, ui_rail_width: w };
+  railWidthSaver.push(w);
 }
 
 // 손잡이에 포인터 캡처 — 끝은 pointerup(저장) · pointercancel · lostpointercapture(되돌림) 어느 쪽이든 한 번만 정리한다(취소 뒤 폭이 계속 바뀌지 않게).
@@ -445,21 +479,23 @@ $("rail_resize").addEventListener("pointerdown", (ev) => {
   h.setPointerCapture(ev.pointerId);
   const start = ev.clientX;
   const from = $("rail").getBoundingClientRect().width;
-  const before = $("app").classList.contains("tile-small") ? "small" : "normal";
-  let w = from;
+  const before = { size: $("app").classList.contains("tile-small") ? "small" : "normal", w: state.settings?.ui_rail_width ?? null };
+  let w = clampRailW(from);
   let done = false;
   const move = (e) => {
-    w = Math.min(RAIL_W.max, Math.max(RAIL_W.min, from + e.clientX - start));
-    $("app").style.setProperty("--rail-w", w + "px");
+    w = clampRailW(from + e.clientX - start);
+    applyRailWidth(w);
     applyTileSize(railSize(w));
   };
   const end = (e) => {
     if (done) return;
     done = true;
     for (const [type, fn] of handlers) h.removeEventListener(type, fn);
-    $("app").style.removeProperty("--rail-w");
-    if (e.type === "pointerup") saveTileSize(railSize(w));
-    else applyTileSize(before);
+    if (e.type === "pointerup") saveRailWidth(w);
+    else {
+      applyTileSize(before.size);
+      applyRailWidth(before.w);
+    }
   };
   const handlers = [
     ["pointermove", move],
@@ -473,5 +509,5 @@ $("rail_resize").addEventListener("keydown", (ev) => {
   const size = { ArrowLeft: "normal", ArrowRight: "small" }[ev.key];
   if (!size) return;
   ev.preventDefault();
-  saveTileSize(size);
+  saveRailWidth(railWidthFor(size));
 });

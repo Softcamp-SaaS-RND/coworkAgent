@@ -329,6 +329,15 @@ impl Notifier {
         {
             return Err(invalid("ui_peer_weeks 는 1 ~ 12"));
         }
+        if let Some(w) = patch.ui_rail_width
+            && !run_opts::RAIL_WIDTHS.contains(&w)
+        {
+            return Err(invalid(&format!(
+                "ui_rail_width 는 {} ~ {}",
+                run_opts::RAIL_WIDTHS.start(),
+                run_opts::RAIL_WIDTHS.end()
+            )));
+        }
         if let Some(w) = patch.ui_side_width
             && !run_opts::SIDE_WIDTHS.contains(&w)
         {
@@ -383,6 +392,9 @@ impl Notifier {
         }
         if let Some(w) = patch.ui_side_width {
             writes.push((run_opts::SIDE_WIDTH_KEY, w.to_string()));
+        }
+        if let Some(w) = patch.ui_rail_width {
+            writes.push((run_opts::RAIL_WIDTH_KEY, w.to_string()));
         }
         if let Some(w) = patch.ui_peer_weeks {
             writes.push((run_opts::PEER_WEEKS_KEY, w.to_string()));
@@ -498,6 +510,11 @@ impl Notifier {
     /// 레일 타일 크기 — `normal` · `small`.
     pub fn tile_size(&self) -> io::Result<String> {
         run_opts::tile_size(&an_core::sync::lock(&self.db)).map_err(db_err)
+    }
+
+    /// 레일 폭(px) — 저장 안 했으면 `None`.
+    pub fn rail_width(&self) -> io::Result<Option<i64>> {
+        run_opts::rail_width(&an_core::sync::lock(&self.db)).map_err(db_err)
     }
 
     /// 날짜 표시방식 — `md` · `relative` · `ymd` · `time`.
@@ -763,6 +780,8 @@ pub struct SettingsPatch {
     pub ui_peer_weeks: Option<i64>,
     /// 사이드바(대화 목록) 폭(px, [`run_opts::SIDE_WIDTHS`]).
     pub ui_side_width: Option<i64>,
+    /// 레일 폭(px, [`run_opts::RAIL_WIDTHS`]).
+    pub ui_rail_width: Option<i64>,
     /// 접은 절 열쇠 목록([`run_opts::clean_folded`]) — 통째로 바꾼다.
     pub ui_folded: Option<Vec<String>>,
     /// '나' 타일 — 표시 이름 · 아이콘(PNG data URL 또는 내장 그림 `set:{열쇠}`). 빈 문자열 = 지움.
@@ -795,6 +814,7 @@ fn settings_json(n: &Notifier) -> io::Result<serde_json::Value> {
     v["ui_theme"] = json!(theme);
     v["ui_rail_order"] = json!(n.rail_order()?);
     v["ui_tile_size"] = json!(n.tile_size()?);
+    v["ui_rail_width"] = json!(n.rail_width()?);
     v["ui_date_format"] = json!(n.date_format()?);
     v["ui_home_view"] = json!(n.home_view()?);
     v["ui_home_zoom"] = json!(n.home_zoom()?);

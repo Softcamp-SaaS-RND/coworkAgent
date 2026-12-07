@@ -1,9 +1,9 @@
 // 설정 · 에이전트 — 목록 · 상세 · 등록.
 import { api } from "../core/api.js";
-import { $, act, button, el, field, lead, needsRender } from "../core/dom.js";
+import { $, act, button, el, field, lead, needsRender, saveQuiet } from "../core/dom.js";
 import { state } from "../core/state.js";
 import { agentFace, agentTile } from "../core/widgets.js";
-import { AGENT_COLORS, AGENT_ICONS, BROWSE_HINT, CODEX_READ_NOTE, PARENT_HINT, PARENT_NOTE, SHELL_HINT, SHELL_NOTE, SHELL_ON, SHELL_WARN, SKIP_GIT_HINT, TOOLS_NOTE, agentColor, agentDeleteAsk, agentEngineBlocks, agentPatch, agentSaveFailText, agentSavedText, engineLabel, shellConfirmNeeded } from "../logic/agent.js";
+import { AGENT_COLORS, AGENT_ICONS, BROWSE_HINT, CODEX_READ_NOTE, PARENT_HINT, PARENT_NOTE, SHELL_HINT, SHELL_NOTE, SHELL_ON, SHELL_WARN, SKIP_GIT_HINT, TOOLS_NOTE, agentColor, agentDeleteAsk, agentEngineBlocks, agentPatch, engineLabel, shellConfirmNeeded } from "../logic/agent.js";
 import { draftOf, pruneDrafts } from "../logic/settings.js";
 import { route } from "../logic/shell.js";
 import { renderAgentsView } from "../agents.js";
@@ -164,31 +164,30 @@ export function agentDetail(a) {
     ),
     mdFoot(
       "agents",
-      button(
-        "저장",
-        () => {
-          // 셸을 켤 때 한 번 위험 확인 — 취소면 보내지 않는다.
-          if (shellConfirmNeeded(a.shell, shell.checked) && !window.confirm(SHELL_WARN)) return;
-          const body = agentPatch(a, { folder: folder.value, prompt: prompt.value, parent_read: parent.checked, shell: shell.checked, color, icon, skip_git: skip.checked, browse: browse.checked });
-          act(
-            "에이전트 저장",
-            async () => {
-              const sent = agentDrafts.get(a.id); // 응답을 기다리는 사이 또 고치면 새 객체라 남는다
-              try {
+      Object.assign(
+        button(
+          "저장",
+          () => {
+            // 셸을 켤 때 한 번 위험 확인 — 취소면 보내지 않는다.
+            if (shellConfirmNeeded(a.shell, shell.checked) && !window.confirm(SHELL_WARN)) return;
+            const body = agentPatch(a, { folder: folder.value, prompt: prompt.value, parent_read: parent.checked, shell: shell.checked, color, icon, skip_git: skip.checked, browse: browse.checked });
+            // 성공 = 문구 없이 단추가 잠깐 "✓ 저장됨", 실패만 상태 줄.
+            saveQuiet(
+              "agent_save",
+              "에이전트 저장",
+              async () => {
+                const sent = agentDrafts.get(a.id); // 응답을 기다리는 사이 또 고치면 새 객체라 남는다
                 await api("PATCH", `/api/agents/${a.id}`, body);
-              } catch (e) {
-                window.alert(agentSaveFailText(a.name, e.message));
-                throw e;
-              }
-              if (agentDrafts.get(a.id) === sent) agentDrafts.delete(a.id);
-              window.alert(agentSavedText(a.name));
-            },
-            "agent_msg",
-            loadAgents,
-          );
-        },
-        "primary",
-        "save",
+                if (agentDrafts.get(a.id) === sent) agentDrafts.delete(a.id);
+              },
+              "agent_msg",
+              loadAgents,
+            );
+          },
+          "primary",
+          "save",
+        ),
+        { id: "agent_save" },
       ),
       button(
         "삭제",

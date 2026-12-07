@@ -63,7 +63,7 @@ OS UI · HTTP · 암호를 모른다(SPKI 는 BLOB 으로만).
 - `agents::Agent.parent_read`(#05-2 — 상위 한 단계 읽기 허용) · `Agent.shell`(#05-3 — 셸 명령 실행 허용) · `add_with(conn, name, folder, prompt, parent_read, shell)`(`add` = 둘 다 끔) ·
   `update(conn, id, folder, prompt, group, parent_read, shell)` — 폴더 · `parent_read` · `shell` 이 바뀌면 새 세대(`uid`) · `forget_sessions`(끈 뒤 위 폴더 내용 · 셸 출력이 든 세션 · 요약을 잇지 않게).
   `agents::SHELL_TOOLS` — 셸을 켠 실행에 더하는 도구(Windows `Bash` · `PowerShell`, 그 밖 `Bash`).
-  `agents::ICON_COLORS`(#1z-7 — `agent-tile` · `peer-1` ~ `peer-5` · 끝 `white`(투명 바탕 — 사람이 고를 때만, 처음 무작위 색 `run_opts::TILE_COLOR_RANDOM` 은 앞 여섯), 웹UI 타일 색 클래스 이름, 첫 값 기본) · `Agent.color` · `set_color(conn, id, color)` — 색만 바꾼다(세대 · 세션 그대로,
+  `agents::ICON_COLORS`(#1z-7 — `agent-tile` · `peer-1` ~ `peer-5` · 끝 `white`(투명 바탕 — #1z-26 부터 새 에이전트 · 상대 · 그룹 · 필터의 처음 색, 스키마 29 옮기기 무작위 색 `run_opts::TILE_COLOR_RANDOM` 은 앞 여섯), 웹UI 타일 색 클래스 이름, 첫 값 기본) · `Agent.color` · `set_color(conn, id, color)` — 색만 바꾼다(세대 · 세션 그대로,
   값 검사는 부르는 쪽). 이 PC 화면에만 — 상대 PC 에 보내는 에이전트 목록(`names`)에 없다.
   `agents::ICONS`(AI 캐릭터 16 열쇠 `ai_01` ~ `ai_16` — AI 생성 128px, 그림은 `crates/app/web/agent-icons/{열쇠}.png`, 출처 `NOTICE.txt`) · `Agent.icon` · `set_icon(conn, id, icon)`(아이콘만 — 세대 · 세션 그대로,
   값 검사는 부르는 쪽) · `pick_icon(conn)`(지금 가장 적게 쓰인 열쇠들 가운데 무작위 — `add_with` 가 새 에이전트에 쓴다) · `clean_remote_icons(names, icons)`(상대가 보낸 열쇠 거르기 —
@@ -85,7 +85,8 @@ OS UI · HTTP · 암호를 모른다(SPKI 는 BLOB 으로만).
   활동순 그대로). 새 대화(세션 생성 포함) `pos = min - 1`(맨 위). `Message` 에 `created_at` · `reply_to` · `turns` · `duration_ms` · `mine`(이 PC 의 글) · `exec`(실행 요청) ·
   `lc`(양쪽 공통 순서 — 램포트 시계, `messages` 는 `(lc, uuid)` 순) · `via`(`Some("cli")` = 사용자 AI 에이전트가 CLI 로 쓴 글, 동작은 사람 글과 같다). `set_via(id, via)`(`VIA_CLI` 만 남기고 그 밖 값은 NULL — 삽입과 같은 트랜잭션에서 부른다). `add_human(…, mine, exec)` · `observe(id, lc)`(받은 글의 순서 — 1 ~ `MAX_LC` 만, 밖이면 무시) ·
   `last_exec_before(conv, &msg)` · `notes_between(conv, after, &before)`(실행 맥락) · 대기열은 실행 요청만(작성자 무관 — 에이전트발 포함).
-  작업 화면(이 PC 에만): `set_starred(id, on)` · `marks(id)`(제목 · ★) · `mark_read(id, upto)`(화면이 받은 마지막 글까지 — 뒤로 가지 않음, 그 대화
+  작업 화면(이 PC 에만): `set_starred(id, on)` · `set_title_color(id, color | None)`(#1z-26 — 대화 이름 글자색, 값 검사 `run_opts::clean_title_color`) · `marks(id) -> Marks`(제목 · ★ · 글자색) ·
+  `forget_peer_convs(peer_id)`(#1z-26 — 페어링 해제 상대(상대 행 없음)의 대화마다 `delete_conversation` 뒤 그 id 앞 남은 `outbox` · `left_convs` 도 지움 → 지운 대화 수, 상대 행 확인은 부르는 쪽) · `mark_read(id, upto)`(화면이 받은 마지막 글까지 — 뒤로 가지 않음, 그 대화
   글이 아니면 거짓) · `set_saved(msg, on)` · `saved(peer?, conversation?, limit)`(저장 순) · `add_relay_event(conv, RelayMark, detail)` ·
   `activity(peer?, ActivityFilter, q?, limit)`(상대 쪽 글 · 실패한 내 글 · 자동 왕복 기록, 최신순) · `activity_unseen(peer?)` · `activity_upto()` ·
   `mark_activity_seen(peer?, (message, event))`(받은 범위까지 — 뒤로 가지 않고 지금 마지막 항목을 넘지 않음) · `search(q, limit, closed)`(#1z-8 — `closed` 거짓이면 닫힌 대화(`closed_sql` = 웹UI `convClosed` 와 같은 규칙: 내가 나감 · 상대가 나감 · 끝난 공유 사본)의 글 · 제목을 뺀다; 메시지 · 대화 ·
@@ -119,8 +120,8 @@ OS UI · HTTP · 암호를 모른다(SPKI 는 BLOB 으로만).
   시작 시각, `stall_after` 초 지나면 `stalled_at`) · `resume(id)`(멈춤 · 닿지 않음 · 질의 시각을 지우고 다시 판정 — `wait`).
 - `run_opts` — 실행 옵션 · 화면 설정의 검증과 기본값 단일 지점. `DEFAULT_MODEL`(`sonnet`) · `DEFAULT_EFFORT`(`high`) · `EFFORTS` ·
   설정 키 `MODEL_KEY` · `EFFORT_KEY` · `THEME_KEY`(`ui_theme` — `THEMES` `light` · `dark`, 없거나 틀리면 `THEMES[0]` = `light` — #1x) · `TILE_SIZE_KEY`(`ui_tile_size`
-  — `TILE_SIZES` `small` · `normal`, #1x) · `HOME_VIEW_KEY`(`ui_home_view` — `HOME_VIEWS` `preview` · `list`, #1z-4) · `HOME_ZOOM_KEY`(`ui_home_zoom` — `HOME_ZOOMS` 100 · 125 · 150 · 175 · 200, `home_zoom` 없거나 밖이면 100, #1z-6) · `SIDE_WIDTH_KEY` · `ME_ALIAS_KEY` · `ME_ICON_KEY` · `MODELS`(`opus` · `sonnet` · `haiku` — #1d) · `valid_model`(목록 안) ·
-  `valid_effort` · `clean_group` · `clean_alias` · `clean_title` · `clean_icon`(PNG data URL 또는 내장 그림 `set:{열쇠}` — `TILE_ICON_PREFIX` · `TILE_ICONS` 사람 캐릭터 16 `user_01` ~ `user_16`, 그림은 `crates/app/web/tile-icons/{열쇠}.png` · `pick_tile_icon` — 나 · 상대 · 그룹을 함께 세어 가장 적게 쓰인 것 가운데 무작위) · `defaults` · `resolve(conn, peer)`(상대 덮어쓰기 →
+  — `TILE_SIZES` `small` · `normal`, #1x) · `HOME_VIEW_KEY`(`ui_home_view` — `HOME_VIEWS` `preview` · `list`, #1z-4) · `HOME_ZOOM_KEY`(`ui_home_zoom` — `HOME_ZOOMS` 100 · 125 · 150 · 175 · 200, `home_zoom` 없거나 밖이면 100, #1z-6) · `SIDE_WIDTH_KEY` · `RAIL_WIDTH_KEY`(`ui_rail_width` — `RAIL_WIDTHS` 64 ~ 360, `rail_width` 없거나 밖이면 `None`, #1z-26) · `ME_ALIAS_KEY` · `ME_ICON_KEY` · `MODELS`(`opus` · `sonnet` · `haiku` — #1d) · `valid_model`(목록 안) ·
+  `valid_effort` · `clean_group` · `clean_alias` · `clean_title` · `clean_title_color`(#1z-26 — `""` = 기본 `None`, 아이콘 색 앞 여섯만 — 흰색 아님) · `clean_icon`(PNG data URL 또는 내장 그림 `set:{열쇠}` — `TILE_ICON_PREFIX` · `TILE_ICONS` 사람 캐릭터 16 `user_01` ~ `user_16`, 그림은 `crates/app/web/tile-icons/{열쇠}.png` · `pick_tile_icon` — 나 · 상대 · 그룹을 함께 세어 가장 적게 쓰인 것 가운데 무작위) · `defaults` · `resolve(conn, peer)`(상대 덮어쓰기 →
   전역 → 기본값) · `theme` · `tile_size`(없거나 틀리면 `small`) · `home_view`(없거나 틀리면 `preview`) · `side_width` · `me_tile`. 읽기는 `rusqlite::Result` — 없거나 틀린 값만 기본값, DB 오류는 그대로 낸다.
 - `log_file::FileLogger::install(path, level)` — `LOG_ROTATE_BYTES`(1 MiB)를 넘게 되는 기록 전에 `.1` 로 회전(1개 보관). 패닉 훅도 단다(#1e) —
   `error` "패닉: {메시지} — {파일}:{줄}" 뒤 기본 훅(stderr).
@@ -138,12 +139,15 @@ OS UI · HTTP · 암호를 모른다(SPKI 는 BLOB 으로만).
   스키마 19(#1m, 한 트랜잭션): `messages.ctx_tokens` · `ctx_op` · `ctx_seeds(conversation_id, agent, text)`. `chat::Author::Context` · `set_ctx_tokens` ·
   `add_context` · `finish_context` · `sessions(conv)` · `clear_sessions(conv, keep_seeds)` · `set_ctx_seed` · `ctx_seed` · `drop_ctx_seed`, `pending` 은 구분선
   글 먼저 · 구분선은 내 활동 · 미리보기 · 안 읽음 · 가로지른 글 · 메모 범위에서 뺌.
+  스키마 35(#1z-26, 한 트랜잭션): `rail_folders.color`(TEXT NOT NULL DEFAULT 'white' — 있던 필터도 흰색) · `conversations.title_color`(TEXT — NULL = 기본, 이 PC 에만).
+  스키마 36(#1z-26 결정 18): `conversations.memo`(TEXT — NULL = 없음, 이 PC 에만 · 상대 · 관람자에 보내지 않음) — `chat::memo(id) -> Option<Option<String>>` · `set_memo(id, memo | None)` · `run_opts::clean_memo`(공백뿐 = 지움 · `MEMO_MAX` 4000자).
+  이 판부터 새 에이전트(`agents::add`) · 새 상대(`peers::upsert` INSERT) · 새 그룹(`groups::add`) · 새 필터의 처음 색 = `white`(있던 행 색은 그대로).
   스키마 33(한 트랜잭션): `agents.browse`(INTEGER NOT NULL, 기본 0 — 있던 에이전트 끔). `agents::set_browse(conn, id, on)` — 세대 · 세션 그대로.
   스키마 32(한 트랜잭션): 내장 아이콘 세트 교체 — 세트 밖 에이전트 아이콘(옛 동물 · 빈 값) → id 순 `pick_icon`, 세트 밖 타일 `set:`(옛 장비 그림) → 나 → 상대 → 그룹 차례 `run_opts::pick_tile_icon`, 올린 그림 · 없음 그대로.
   스키마 31(한 트랜잭션): `agents.icon`(TEXT NOT NULL, 기본 `''`) — 더한 뒤 있던 에이전트를 id 순으로 `pick_icon`(세트 크기까지 겹치지 않음)으로 한 번 정해 저장.
   스키마 30(#1z-20, 한 트랜잭션): 색인 `outbox_msg(msg_id)`(글마다 보내기 줄 — `outbox::for_message`) · `messages_conv_lc(conversation_id, lc, uuid)`(대화 안 순서 끝 글).
   스키마 29(#1z-15, 한 트랜잭션): `peers.color` · `groups.color`(TEXT NOT NULL — 이 PC 의 타일 색, `agents::ICON_COLORS` 열쇠) — 더한 뒤 있던 행은
-  `run_opts::TILE_COLOR_RANDOM`(SQL `abs(random()) % 6`)으로 한 번 정해 저장, 새 상대(`peers::upsert` INSERT — 다시 hello 갱신은 색 그대로) · 새 그룹(`groups::add`)도 같은 식.
+  `run_opts::TILE_COLOR_RANDOM`(SQL `abs(random()) % 6`)으로 한 번 정해 저장(스키마 35 전까지는 새 상대 · 새 그룹도 같은 식 — 지금은 흰색, 다시 hello 갱신은 색 그대로).
   `peers::set_color` · `groups::set_color`(값 검사 `run_opts::clean_tile_color` — 여섯만), '나' = 설정 `me_color`(`run_opts::ME_COLOR_KEY`, 빈 · 틀린 값 = 흑연 — `me_tile` 셋째 값).
   스키마 18 의 옛 그룹 옮기기는 그 때 표에 직접 INSERT 한다(`groups::add` 는 지금 표 — 색 열 — 를 가정).
   스키마 28(#1z-10, 한 트랜잭션): `conversations.cmd`(TEXT — 이 PC 가 그 대화에서 띄운 마지막 에이전트 실행 명령, 있던 대화 NULL) · `conversations.cmd_at`(INTEGER).
@@ -207,9 +211,9 @@ match InstanceLock::acquire(&paths.lock_file())? {
 - 오류 `BrowseError::{Off, Denied, TooLarge, Changed, OldPeer, Io}` → 코드 `files_off` · `files_denied`(밖 · 숨김 · 없음 · 링크를 한 코드로) · `too_large` · `changed` · `old_peer` · `retry`.
   폴더 자체가 에이전트 폴더로 쓸 수 없는 곳(`paths::agent_folder_problem` — 데이터 루트 · 네트워크)이거나 없으면 `Off`.
 
-## rail_folders — 레일 폴더(#1z-25)
+## rail_folders — 레일 필터(#1z-25 · 화면 이름 '필터' #1z-26)
 
-- 이 PC 에만 있는 상대 · 그룹 타일 보기 묶음 — 스키마 34 `rail_folders(id, name UNIQUE, pos, open)` · `rail_folder_items(kind, item_id, folder_id, PRIMARY KEY(kind, item_id))`(한 타일 한 폴더).
-- `list` · `by_id` · `clean_name`(그룹 규칙 1 ~ 40자, 문구만 폴더) · `name_taken` · `add`(끝 자리 · 펼친 채) · `rename` · `set_open` · `remove`(소속도) · `put(kind, item, folder | None)`(넣기 = 옮기기 · 빼기, 모르는 종류 · 없는 타일 · 없는 폴더 `Err`) ·
+- 이 PC 에만 있는 상대 · 그룹 타일 보기 묶음(화면 이름 '필터' — 내부 이름 · API · 표는 rail folder 그대로) — 스키마 34 `rail_folders(id, name UNIQUE, pos, open)` + 35 `color` · `rail_folder_items(kind, item_id, folder_id, PRIMARY KEY(kind, item_id))`(한 타일 한 폴더).
+- `list` · `by_id` · `clean_name`(그룹 규칙 1 ~ 40자, 문구 "필터 이름은 …") · `name_taken` · `add`(끝 자리 · 펼친 채 · 흰색) · `rename` · `set_open` · `set_color`(값 검사 `run_opts::clean_tile_color` — 일곱) · `remove`(소속도) · `put(kind, item, folder | None)`(넣기 = 옮기기 · 빼기, 모르는 종류 · 없는 타일 · 없는 폴더 `Err`) ·
   `forget(kind, item)` — `peers::remove` · `remove_spki` · `groups::remove` 가 부른다(폴더는 남음). 폴더 순서 = `groups::reorder(Order::RailFolders)`.
 

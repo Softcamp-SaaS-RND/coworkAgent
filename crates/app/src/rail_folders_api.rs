@@ -1,4 +1,4 @@
-//! 레일 폴더 API — 상대 · 그룹 타일 보기 묶음(이 PC 에만 · 상대 PC 로 가는 프레임 없음). `chat_api::routes` 가 함께 붙인다.
+//! 레일 폴더 API(화면 이름 '필터') — 상대 · 그룹 타일 보기 묶음(이 PC 에만 · 상대 PC 로 가는 프레임 없음). `chat_api::routes` 가 함께 붙인다.
 //! 폴더 순서는 `PUT /api/order`(kind `rail_folders`).
 use an_agent::chat::Chat;
 use an_core::rail_folders::{self, Folder};
@@ -17,7 +17,7 @@ struct NewFolder {
     name: String,
 }
 
-/// `PATCH /api/rail-folders/{id}` — 준 항목만: 이름 · 펼침. 다 없으면 400.
+/// `PATCH /api/rail-folders/{id}` — 준 항목만: 이름 · 펼침 · 색(`ICON_COLORS`). 다 없으면 400.
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct FolderPatch {
@@ -25,6 +25,8 @@ struct FolderPatch {
     name: Option<String>,
     #[serde(default)]
     open: Option<bool>,
+    #[serde(default)]
+    color: Option<String>,
 }
 
 /// `PUT /api/rail-folders/items` — 타일 하나를 폴더에 넣기(`folder` = 폴더 id) · 빼기(`null`).
@@ -46,7 +48,7 @@ pub fn routes(chat: Arc<Chat>) -> Router {
 
 fn folder_json(f: &Folder) -> Value {
     json!({
-        "id": f.id, "name": f.name, "pos": f.pos, "open": f.open,
+        "id": f.id, "name": f.name, "pos": f.pos, "open": f.open, "color": f.color,
         "items": f.items.iter().map(|(k, id)| json!({ "kind": k, "id": id })).collect::<Vec<_>>(),
     })
 }
@@ -59,8 +61,8 @@ fn db_fail(e: an_core::db::Error) -> Response {
     err(StatusCode::BAD_GATEWAY, &e.to_string())
 }
 
-const TAKEN: &str = "같은 이름의 폴더가 있습니다";
-const MISSING: &str = "없는 폴더";
+const TAKEN: &str = "같은 이름의 필터가 있습니다";
+const MISSING: &str = "없는 필터";
 
 async fn list(State(chat): State<Arc<Chat>>) -> Response {
     match rail_folders::list(&chat.db()) {
@@ -87,9 +89,14 @@ async fn add(State(chat): State<Arc<Chat>>, Json(req): Json<NewFolder>) -> Respo
 }
 
 async fn update(State(chat): State<Arc<Chat>>, Path(id): Path<i64>, Json(req): Json<FolderPatch>) -> Response {
-    if req.name.is_none() && req.open.is_none() {
-        return err(StatusCode::BAD_REQUEST, "name · open 중 하나를 준다");
+    if req.name.is_none() && req.open.is_none() && req.color.is_none() {
+        return err(StatusCode::BAD_REQUEST, "name · open · color 중 하나를 준다");
     }
+    let color = match req.color.as_deref().map(an_core::run_opts::clean_tile_color) {
+        None => None,
+        Some(Ok(c)) => Some(c),
+        Some(Err(m)) => return err(StatusCode::BAD_REQUEST, &m),
+    };
     let name = match req.name.as_deref().map(rail_folders::clean_name) {
         None => None,
         Some(Ok(n)) => Some(n),
@@ -112,6 +119,9 @@ async fn update(State(chat): State<Arc<Chat>>, Path(id): Path<i64>, Json(req): J
         }
         if let Some(o) = req.open {
             rail_folders::set_open(&tx, id, o)?;
+        }
+        if let Some(c) = &color {
+            rail_folders::set_color(&tx, id, c)?;
         }
         Ok(Ok(rail_folders::by_id(&tx, id)?.expect("방금 본 폴더")))
     })();

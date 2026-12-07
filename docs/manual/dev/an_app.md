@@ -66,7 +66,9 @@
   상태 — `wait`). 없는 트랜잭션 404.
   작업 화면(#17, 이 PC 에만): `GET /api/search?q=&limit=&closed=` → `{messages, conversations, peers, agents}`(1 ~ 100자 — `closed` 기본 거짓 = 닫힌 대화(나감 · 상대가 나감 · 끝난 공유 사본)의 글 · 제목 뺌, #1z-8) · `GET /api/activity?peer=&kind=all|human|
   agent|relay|failed&q=&limit=` → `{items, unseen, unseen_all, upto{message, event}}`(`limit=0` = 수만) · `POST /api/activity/seen {peer?, message, event}`
-  (받은 `upto` 까지) · `GET /api/saved?peer=&conversation=&limit=` · `PATCH /api/messages/{id} {saved}` · `PATCH /api/conversations/{id} {title?, starred?}` ·
+  (받은 `upto` 까지) · `GET /api/saved?peer=&conversation=&limit=` · `PATCH /api/messages/{id} {saved}` · `PATCH /api/conversations/{id} {title?, starred?, title_color?}`(#1z-26 — 글자색 `""` = 기본, 응답 `{id, title, starred, title_color}`, 목록 JSON 에도 `title_color`) ·
+  `POST /api/peers/{id}/forget`(#1z-26 — 페어링 해제 상대 대화 기록 지우기 `Chat::forget_unpaired` → 204, 상대 행 있음 · 실행 중 409) ·
+  `GET` / `PUT /api/conversations/{id}/memo {memo}`(#1z-26 — 대화 메모, 응답 `{memo}`(없으면 null) · 공백뿐 = 지움 · 4000자 넘으면 400 · 없는 대화 404, 목록 JSON 에 싣지 않음) ·
   `POST /api/conversations/{id}/read {upto}`(받은 마지막 글 id — 그 대화 글이 아니면 400). `GET /api/conversations/{id}/info`(#1z-10 — 세부정보 '대화 정보')
   → `{created_at, last_at, compacts, last_compact_at, clears, agent, cmd}`: `agent = {engine, folder}`(받은 대화만 · 지운 에이전트 null) · `cmd = {text, at}`(받은 대화만 —
   이 PC 가 띄운 마지막 실행 명령, 이 응답에만), 없는 대화 404. 요약 JSON 에 `starred` · `unread`, 메시지에 `model` · `effort` · `saved`.
@@ -130,7 +132,7 @@
   읽는다, 못 읽거나 대기 0 이면 보통 알림 "요청 받음 — {에이전트}"). `MessageKind::Clear`(#1x — 상대가 모든 사용자 글 삭제) = kind `message` "대화 기록 삭제 — {에이전트}" ·
   본문 "{이름} · {호스트}\n{이름} 이(가) 대화 기록을 모두 지웠습니다"(미리보기와 무관, `notify_request` 축).
   `notify::routes` — `GET/PUT /api/settings`(PUT 은 준 항목만 · 모르는 항목 · 틀린 값 400, `relay_cap_default` 1 ~ 50, `claude_model` ·
-  `claude_effort`(실행 기본값 `sonnet` · `high`) · `ui_theme`(`light` 기본 — #1x · `dark`) · `ui_tile_size`(#1x — `small` 기본 · `normal`, 틀린 값 400 "ui_tile_size 는 normal · small", `an_core::run_opts::TILE_SIZE_KEY`) · `ui_home_view`(#1z-4 — `preview` 기본 · `list`, 틀린 값 400 "ui_home_view 는 preview · list", `an_core::run_opts::HOME_VIEW_KEY`) · `ui_home_zoom`(#1z-6 — 정수 100 기본 · 125 · 150 · 175 · 200, 틀린 값 400 "ui_home_zoom 는 100 · 125 · 150 · 175 · 200", `an_core::run_opts::HOME_ZOOM_KEY`) · `ui_peer_weeks`(#1y — 정수 1 ~ 12, 기본 4, 틀린 값 400 "ui_peer_weeks 는 1 ~ 12", `an_core::run_opts::PEER_WEEKS_KEY`) · `ui_side_width`(200 ~ 560) · `ui_folded`(접은 절 열쇠 목록 — `{화면}:{상대 id | me}` 300개까지, #1g) · `me_alias` · `me_icon`(빈 = 지움),
+  `claude_effort`(실행 기본값 `sonnet` · `high`) · `ui_theme`(`light` 기본 — #1x · `dark`) · `ui_tile_size`(#1x — `small` 기본 · `normal`, 틀린 값 400 "ui_tile_size 는 normal · small", `an_core::run_opts::TILE_SIZE_KEY`) · `ui_home_view`(#1z-4 — `preview` 기본 · `list`, 틀린 값 400 "ui_home_view 는 preview · list", `an_core::run_opts::HOME_VIEW_KEY`) · `ui_home_zoom`(#1z-6 — 정수 100 기본 · 125 · 150 · 175 · 200, 틀린 값 400 "ui_home_zoom 는 100 · 125 · 150 · 175 · 200", `an_core::run_opts::HOME_ZOOM_KEY`) · `ui_peer_weeks`(#1y — 정수 1 ~ 12, 기본 4, 틀린 값 400 "ui_peer_weeks 는 1 ~ 12", `an_core::run_opts::PEER_WEEKS_KEY`) · `ui_side_width`(200 ~ 560) · `ui_rail_width`(#1z-26 — 64 ~ 360, 밖 400, 저장 안 했으면 GET `null`, `an_core::run_opts::RAIL_WIDTH_KEY`) · `ui_folded`(접은 절 열쇠 목록 — `{화면}:{상대 id | me}` 300개까지, #1g) · `me_alias` · `me_icon`(빈 = 지움),
   설정 DB 읽기 오류는 500) ·
   `GET /api/events`(SSE, 상태 변경 없음 — 알림 `message` + 변경 신호 `event: change` `{res: [{kind, id?}]}`, 변경 신호는 `Notifier::on_event` 가 켜짐 · 세부 설정 앞에서 늘 보내고
   뒤처지면 빈 `res` 하나 — `notify::next_change`, D39 ②) · `POST /api/seen`(지움). 상한 없는 자동 왕복 새 대화는 `relay_cap_default`.
@@ -216,7 +218,7 @@
   "말한 이: 본문" · 시각 · 안 읽음, ★ 절 없음), 말풍선(#1j — `js/logic/author.js` `bubbleSide`(`mine` 오른쪽 · 그 밖 왼쪽 + 아바타 · 이름 · 시각) · 날짜 구분선
   `js/logic/format.js` `dayBreaks` · `dayLabel`(오늘 · 어제 · M.D) · 최대 폭 대화 칸의 90% · 방향 라벨 없음) · 우상단 아이콘 북마크(`bookmarkButton` — 넣기 · 빼기 `aria-pressed`,
   열쇠 `save`) · 복사(늘 보임 — #1f) · 말풍선 아래 작은 단추 `js/logic/message.js` `messageActions`(요청 상태 · 다시 알리기 — 북마크 없음, 다시 보내기는 #1k 에서 없앰 — 입력창에서 다시 쓴다) · 대화 머리 "대화 보기 / 원문 보기"
-  (`role=group` + `aria-pressed`) · "북마크 n"(`saved_n` — 세부정보 북마크 절을 연다) · "세부정보" · 보낸 메시지 탭 없음 · 입력창 위 "편집"(편집 모드 — 끝난 내 사람 글 체크박스 ·
+  (`role=group` + `aria-pressed`) · "북마크 n"(`saved_n`) · "요청 n"(`req_n`, #1z-26 — 둘 다 단추 아래 떠 있는 목록, 고르면 `#c/{대화}/m/{글}`) · "세부정보" · 보낸 메시지 탭 없음 · 입력창 위 "편집"(편집 모드 — 끝난 내 사람 글 체크박스 ·
   연필, 입력창 자리 `#edit_bar` "n개 선택 · 삭제 · 완료", 반영 범위 `<dialog id="scope_dialog">` "내 창에서만" · "상대 창에도" · 취소 — 본문을 고치는
   동안은 5초 새로 고침이 대화를 다시 그리지 않는다, `view.keepPicked` · `editedTag`) · 입력창 서식 · Enter 보내기, 세부정보(진행 · 대화 정보 · 자동 왕복 · 북마크). 레일 범위(#1g, `js/logic/shell.js` `sideNav`):
   '나' = 메뉴 7개 세 절(#1h · #1j — 개요 / 내 활동 · 요청 · 주고받은 메시지 / 즐겨찾기 · 북마크 · 에이전트, 절 사이 `{ sep: true }` → `li.nav-sep[role=separator]`), 목록은 `js/logic/peer.js` `peerGroups`(레일 순서 · 풀린 상대 뒤 · 빈 상대 숨김)로 상대별
@@ -291,8 +293,8 @@ coworkAgent history user-b --conv 12
 - 에이전트 `browse`(등록 · `PATCH` — 세대 · 세션 그대로, Claude · Codex 공통).
 - 정적 자산 `/vendor/{file}` = `server::VENDOR`(highlight.js 11.11.1 common 묶음 · `NOTICE.txt`, 토큰 없이 · 1년 캐시 — 이름에 판). CSP 는 그대로(`script-src 'self'`).
 
-## 레일 폴더 API(#1z-25 — `rail_folders_api.rs`)
+## 레일 필터 API(#1z-25 — `rail_folders_api.rs`, 화면 이름 '필터' #1z-26)
 
-- `GET /api/rail-folders` → `[{id, name, pos, open, items: [{kind, id}]}]` · `POST /api/rail-folders {name}`(201 · 같은 이름 409 · 규칙 400) · `PATCH /api/rail-folders/{id} {name?, open?}` · `DELETE /api/rail-folders/{id}` ·
+- `GET /api/rail-folders` → `[{id, name, pos, open, color, items: [{kind, id}]}]` · `POST /api/rail-folders {name}`(201 · 처음 색 흰색 · 같은 이름 409 "같은 이름의 필터가 있습니다" · 규칙 400) · `PATCH /api/rail-folders/{id} {name?, open?, color?}`(색 = `agents::ICON_COLORS` 일곱, 밖 400) · `DELETE /api/rail-folders/{id}` ·
   `PUT /api/rail-folders/items {kind: peer|group, id, folder: id|null}`(204 · 틀리면 400). 폴더 순서 = `PUT /api/order {kind: "rail_folders", ids}`. 이 PC 에만 — 상대 PC 로 가는 프레임 없음.
 

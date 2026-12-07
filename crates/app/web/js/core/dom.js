@@ -35,6 +35,34 @@ export function button(label, onClick, cls, icon) {
     : el("button", { type: "button", text: label, onclick: onClick, class: cls });
 }
 
+/// 저장 단추 — 성공하면 상태 문구 없이 단추(`id`)가 잠깐 "✓ 저장됨"(`SAVED_MS`) 이었다 돌아온다, 실패만 `out` 상태 줄에 "`label` 실패: 사유".
+/// 뒤처리(`after` — 목록 다시 읽기)가 단추를 다시 그리므로 표시는 그 뒤 새 단추에 단다.
+export const SAVED_MS = 1500;
+export async function saveQuiet(id, label, fn, out, after) {
+  $(out).textContent = "";
+  try {
+    await fn();
+  } catch (e) {
+    $(out).textContent = label + " 실패: " + e.message;
+    if (after) await after();
+    return;
+  }
+  if (after) await after();
+  flashSaved(id);
+}
+export function flashSaved(id) {
+  const b = $(id);
+  if (!b) return;
+  const was = [...b.childNodes];
+  b.classList.add("saved");
+  b.replaceChildren(lead("check"), "저장됨");
+  setTimeout(() => {
+    if (!b.isConnected || !b.classList.contains("saved")) return;
+    b.classList.remove("saved");
+    b.replaceChildren(...was);
+  }, SAVED_MS);
+}
+
 /// `label` 작업을 하고 결과를 `out`(상태 줄)에 적는다.
 export async function act(label, fn, out = "status_msg", after) {
   $(out).textContent = label + " …";

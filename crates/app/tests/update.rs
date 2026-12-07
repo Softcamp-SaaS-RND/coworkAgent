@@ -11,7 +11,7 @@ const ASSET: &str = "coworkAgent.exe";
 fn ok(_: &Path, _: &str) -> io::Result<()> {
     Ok(())
 }
-/// 이 PC 와 같은 아키텍처의 최소 실행 파일 머리 + 꼬리 `tail` — Windows 는 PE(`MZ` · `e_lfanew` = 0x40 · `PE  ` · Machine), macOS 는 64비트 Mach-O(`MH_MAGIC_64` · cputype).
+/// 이 PC 와 같은 아키텍처의 최소 실행 파일 머리 + 꼬리 `tail` — Windows 는 PE(`MZ` · `e_lfanew` = 0x40 · `PE\0\0` · Machine), macOS 는 64비트 Mach-O(`MH_MAGIC_64` · cputype).
 fn pe(tail: &[u8]) -> Vec<u8> {
     if cfg!(target_os = "macos") {
         let cpu: u32 = if cfg!(target_arch = "aarch64") { 0x0100_000C } else { 0x0100_0007 };
@@ -23,7 +23,7 @@ fn pe(tail: &[u8]) -> Vec<u8> {
     let mut b = vec![0u8; 0x40];
     b[..2].copy_from_slice(b"MZ");
     b[0x3C] = 0x40;
-    b.extend_from_slice(b"PE  ");
+    b.extend_from_slice(b"PE\0\0");
     let machine: u16 = if cfg!(target_arch = "aarch64") { 0xAA64 } else { 0x8664 };
     b.extend_from_slice(&machine.to_le_bytes());
     b.extend_from_slice(tail);
@@ -339,4 +339,11 @@ fn tool_signature_matches_embedded_key() {
     let (file, sig, tag) = (std::fs::read(var("SIGNED_FILE")).unwrap(), std::fs::read(var("SIGNED_SIG")).unwrap(), var("SIGNED_TAG"));
     update::verify_signed(&file, &tag, &sig, &update::UPDATE_KEY).unwrap();
     assert!(update::verify_signed(&file, "v0.0.0", &sig, &update::UPDATE_KEY).is_err());
+}
+
+/// 시험 고정값 — [`pe`] 가 이 PC 의 실행 파일 꼴이어야 `update_*` 가 바꾸기까지 간다(고정값의 NUL 바이트가 공백으로 바뀌면 모두 `Rejected`).
+#[test]
+fn fixture_is_native_exe() {
+    assert!(update::is_native_exe(&pe(b"x")), "시험 고정값이 이 PC 의 실행 파일 꼴이 아니다");
+    assert!(!update::is_native_exe(b"MZ not a pe"), "아닌 것은 아니다");
 }

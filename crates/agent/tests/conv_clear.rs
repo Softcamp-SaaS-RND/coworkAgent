@@ -82,7 +82,7 @@ async fn clear_mine_keeps_room() {
         assert_eq!(count(&t.a, sql, c.id), 0, "{sql}");
     }
     assert_eq!(count(&t.a, "SELECT count(*) FROM group_convs WHERE conversation_id = ?1", c.id), 1, "그룹 그대로");
-    assert_eq!(chat::marks(&common::db(&t.a), c.id).unwrap(), Some((Some("제목".into()), true)), "제목 · 즐겨찾기 그대로");
+    assert_eq!(chat::marks(&common::db(&t.a), c.id).unwrap(), Some((Some("제목".into()), true, None)), "제목 · 즐겨찾기 그대로");
     // 상대 PC 사본은 그대로.
     let at_b = find(&t.b, &c.uuid, false).unwrap();
     assert_eq!(texts(&t.b, at_b.id).len(), 2);

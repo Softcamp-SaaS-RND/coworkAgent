@@ -196,5 +196,31 @@ export function asksKind(conv) {
 export function convKindIcon(conv) {
   return conv.dir === "in" ? "bot" : conv.dir === "out" ? "user" : conv.dir === "shared" ? "eye" : null;
 }
+/// 개요 대화 유형 칩 — 글자 + 아이콘: 보낸 대화(`out`) = '보냄'(arrow-up) · 받은 대화(`in`) = '받음'(arrow-down) · 공유 사본 = '관람'(eye). 모르는 방향 = 없음.
+export function kindTagOf(conv) {
+  return { out: { text: "보냄", icon: "arrow-up" }, in: { text: "받음", icon: "arrow-down" }, shared: { text: "관람", icon: "eye" } }[conv?.dir] ?? null;
+}
 /// 대화 유형 이름(유형 아이콘의 읽는 이름 — 공유는 사이드바 절 머리와 같은 말).
 export const KIND_NAMES = { in: "내 에이전트 응답", out: "내가 문의", shared: "공유 대화" };
+
+/// 대화 머리 유형 아이콘 — 내가 문의한(보낸) 대화는 없음, 받은 = 로봇, 공유 = 눈(사이드바 · 개요 줄의 `kindChip` 은 그대로).
+export function headKindIcon(conv) {
+  return conv.dir === "out" ? null : convKindIcon(conv);
+}
+
+/// 대화 이름 글자색 — 기본(목록 밖 값) + 아이콘 색 여섯(흰색은 글자색이 아니다). 서버 `run_opts::clean_title_color` 와 같은 목록.
+export const TITLE_COLORS = ["agent-tile", "peer-1", "peer-2", "peer-3", "peer-4", "peer-5"];
+export function titleColorClass(c) {
+  return TITLE_COLORS.includes(c) ? `tc-${c}` : "";
+}
+
+/// 사이드바 대화 줄 머리 — 그 대화 에이전트의 AI 캐릭터. 공유 = 유형 아이콘(눈, `chip`), 받은 = 내 에이전트 색 · 아이콘,
+/// 보낸 = 상대 에이전트 아이콘(`peerIcons` = 그 상대의 이름 → 열쇠, 모르면 로봇 · 색 없음).
+export function rowHead(c, myAgents, peerIcons) {
+  if (c.dir === "shared") return { chip: true };
+  if (c.dir === "in") {
+    const a = myAgents.find((x) => x.name === c.agent);
+    return { color: a?.color, icon: a?.icon };
+  }
+  return { color: undefined, icon: peerIcons?.get(c.agent) };
+}

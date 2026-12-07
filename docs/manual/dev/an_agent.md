@@ -64,7 +64,8 @@ Windows 는 `windows-sys`(Job Object — 자손 프로세스 종료, 프로세�
   받는 처리기 `inbound_share*`(그 상대의 Shared 사본만) · 원 상대 `ShareNotice`(바뀔 때만 알림). 사본 쓰기 = `InvalidInput` "공유 대화는 읽기 전용".
   나가기 · 삭제(#1w — D40): `leave_conversation(conv)`(사본 = `share_leave`, 도는 실행 `ResourceBusy` "실행이 끝난 뒤 나갈 수 있습니다", 아니면 한 트랜잭션 —
   `chat::leave` · 관람자마다 `share::remove` + `ShareEnd` · 원 상대 앞 `pending` 버림 · `Leave` 행 `conv_id` 없이, 이미 나갔으면 그대로) · `delete_conversation(conv)`
-  (나가기 뒤 `chat::delete_conversation`) · `inbound_leave`(그 상대 대화에 `set_peer_left`, 없으면 `Ok`). `handle` 앞 — 나간 대화 · 묘비로 온 요청은 `Leave` · `ShareEnd`
+  (나가기 뒤 `chat::delete_conversation`) · `forget_unpaired(peer_id)`(#1z-26 — 상대 행이 있으면 `AlreadyExists` "페어링된 상대입니다 …", 그 상대 대화에 도는 실행 `ResourceBusy`,
+  아니면 한 트랜잭션: 대화마다 `chat::leave`(대기 글 취소 · 기다리던 글 닫기) · 관람자(다른 상대)마다 `share::remove` + `ShareEnd` 뒤 `chat::forget_peer_convs` — 해제 상대에는 알리지 않음) · `inbound_leave`(그 상대 대화에 `set_peer_left`, 없으면 `Ok`). `handle` 앞 — 나간 대화 · 묘비로 온 요청은 `Leave` · `ShareEnd`
   말고 `left`. `deliver` 의 `leave` 는 `knows_leave` 거짓이면 버림 · 포기 없음. 나간 대화 쓰기 = `InvalidInput` "나간 대화는 읽기 전용"(`writable` — 이력 정리 · 공유 넣기 ·
   자동 왕복도). `record` — 지운 대화면 답을 버리고 나간 대화면 이력에만, `process` — 줄을 서는 동안 취소된 대기 글은 실행하지 않는다. `refused()` `left` = "상대가 대화를 나갔습니다".
   세션 생성 · 기록 삭제(#1x — D40 개정, 웹UI 나가기 = `delete_conversation`): `open_session(peer_id, agent, relay: Option<(내 에이전트, 상한)>, Compose) -> Conversation`

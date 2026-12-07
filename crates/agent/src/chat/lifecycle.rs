@@ -8,8 +8,50 @@ const LEAVE_BUSY: &str = "실행이 끝난 뒤 나갈 수 있습니다";
 const CLEAR_BUSY: &str = "실행이 끝난 뒤 지울 수 있습니다";
 /// 모든 사용자 글 삭제 — 상대에게 보내는 중인 글이 있으면 막는다.
 const CLEAR_SENDING: &str = "보내는 중인 글이 있습니다 — 잠시 뒤 다시 지우세요";
+/// 페어링 해제 상대 기록 지우기 — 아직 페어링된(상대 행이 있는) 상대는 대화 ⋯ 나가기 · 삭제로.
+const FORGET_PAIRED: &str = "페어링된 상대입니다 — 대화마다 나가기 · 삭제를 쓰세요";
 
 impl Chat {
+    /// 페어링 해제된 상대(상대 행 없음)의 대화 기록을 이 PC 에서 모두 지운다 — 그 상대에는 알리지 않는다(받을 상대가 없다). 상대 행이 있으면
+    /// `AlreadyExists`, 그 상대 대화에 도는 실행이 있으면 `ResourceBusy`, 아니면 한 트랜잭션: 대화마다 나가기처럼 닫고(대기 글 취소 · 답을 기다리던 내 글 닫기)
+    /// 남은 관람자(다른 상대)에게 공유 끝(`ShareEnd`)을 보낸 뒤 [`chat::forget_peer_convs`]. 지운 대화 수.
+    pub fn forget_unpaired(&self, peer_id: i64) -> io::Result<usize> {
+        let (n, woken) = {
+            let db = self.db();
+            let tx = an_core::db::write_tx(&db).map_err(db_err)?;
+            if an_core::peers::by_id(&tx, peer_id).map_err(db_err)?.is_some() {
+                return Err(io::Error::new(io::ErrorKind::AlreadyExists, FORGET_PAIRED));
+            }
+            let convs: Vec<Conversation> = chat::list(&tx)
+                .map_err(db_err)?
+                .into_iter()
+                .filter(|c| c.peer_id == peer_id)
+                .collect();
+            for c in &convs {
+                if chat::running(&tx, c.id).map_err(db_err)? {
+                    return Err(io::Error::new(io::ErrorKind::ResourceBusy, LEAVE_BUSY));
+                }
+            }
+            let mut woken = Vec::new();
+            for c in convs.iter().filter(|c| c.dir != Dir::Shared) {
+                chat::leave(&tx, c.id).map_err(db_err)?;
+                let end = Request::ShareEnd { conv: c.uuid.clone() };
+                for w in share::watchers(&tx, c.id).map_err(db_err)? {
+                    share::remove(&tx, c.id, w.peer_id).map_err(db_err)?;
+                    Self::stage_share(&tx, c, w.peer_id, &end)?;
+                    woken.push(w.peer_id);
+                }
+            }
+            let n = chat::forget_peer_convs(&tx, peer_id).map_err(db_err)?;
+            tx.commit().map_err(db_err)?;
+            (n, woken)
+        };
+        for p in woken {
+            self.kick(p);
+        }
+        Ok(n)
+    }
+
     /// 대화에서 나간다 — 이력은 남고 읽기 전용, 그 뒤 이 대화로 온 요청은 거절(`left`), 상대에게 `Leave`. 공유 사본이면
     /// [`share_leave`](Self::share_leave). 도는 실행이 있으면 막는다(`ResourceBusy`), 아니면 한 트랜잭션: 대기 글 취소 · 답을 기다리던 내 글 닫기 ·
     /// 자동 왕복 끔 · 관람자 공유 끝(`ShareEnd`) · 그 대화의 원 상대 앞 기다리는 보낼 글 버림 · `Leave` 행(대화를 지워도 남게 `conv_id` 없이).

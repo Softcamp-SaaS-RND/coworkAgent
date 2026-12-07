@@ -30,15 +30,6 @@ export function agentEngineBlocks(engine) {
 export const PARENT_NOTE = "켜면 폴더 바로 위 폴더 아래 전체(옆 폴더 포함)를 읽고 답합니다. 위가 드라이브 루트 · 사용자 홈이거나 데이터 폴더를 품으면 열지 않습니다.";
 /// "셸 명령 실행 허용" 도움말 — 등록 칸(index.html title)과 같은 글.
 export const SHELL_NOTE = "켜면 이 PC 에 설정된 workflow(스크립트 · 빌드 · 테스트 등)를 셸(Bash · PowerShell) 명령으로 수행해 답합니다. 소스 · 문서 · 설정의 삭제 · 편집 등 이 PC 를 바꾸는 행동은 허용하지 않습니다(workflow 가 만드는 빌드 · 테스트 산출물은 예외). 셸에는 폴더 제한이 적용되지 않아 켤 때 위험 안내를 확인합니다.";
-/// 에이전트 상세 저장 완료 창 글.
-export function agentSavedText(name) {
-  return `에이전트 ${name}${josa(name, "을", "를")} 저장했습니다.`;
-}
-
-/// 에이전트 상세 저장 실패 창 글.
-export function agentSaveFailText(name, reason) {
-  return `에이전트 ${name} 저장 실패: ${reason}`;
-}
 
 /// 에이전트 삭제 확인 창 글 — 지우면 이어 쓰던 세션도 비운다(같은 이름으로 다시 등록해도 이전 맥락을 잇지 않는다).
 export function agentDeleteAsk(name) {

@@ -75,14 +75,11 @@ pub fn upsert(
     addr: &str,
     round: &str,
 ) -> rusqlite::Result<Peer> {
-    // 색은 처음 만들 때만 정한다 — 다시 hello(갱신)는 이 PC 의 색을 그대로 둔다.
+    // 색은 처음 만들 때만(흰색) — 다시 hello(갱신)는 이 PC 의 색을 그대로 둔다.
     conn.execute(
-        &format!(
-            "INSERT INTO peers (spki, name, host, addr, round, created_at, pos, color)
-             VALUES (?1, ?2, ?3, ?4, ?5, unixepoch(), (SELECT coalesce(max(pos), -1) + 1 FROM peers), {})
-             ON CONFLICT(spki) DO UPDATE SET name = ?2, host = ?3, addr = ?4, round = ?5, my_ok = 0, their_ok = 0",
-            crate::run_opts::TILE_COLOR_RANDOM
-        ),
+        "INSERT INTO peers (spki, name, host, addr, round, created_at, pos, color)
+         VALUES (?1, ?2, ?3, ?4, ?5, unixepoch(), (SELECT coalesce(max(pos), -1) + 1 FROM peers), 'white')
+         ON CONFLICT(spki) DO UPDATE SET name = ?2, host = ?3, addr = ?4, round = ?5, my_ok = 0, their_ok = 0",
         params![spki, name, host, addr, round],
     )?;
     by_spki(conn, spki).map(|p| p.expect("방금 쓴 기록"))

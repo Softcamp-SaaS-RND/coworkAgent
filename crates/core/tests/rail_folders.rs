@@ -29,7 +29,7 @@ fn name_rules_boundary() {
     assert!(rail_folders::clean_name(&"가".repeat(41)).is_err());
     assert!(rail_folders::clean_name("a\u{7}b").is_err());
     let e = rail_folders::clean_name("").unwrap_err();
-    assert!(e.contains("폴더 이름"), "{e}");
+    assert!(e.contains("필터 이름"), "{e}");
 }
 
 #[test]
@@ -113,7 +113,7 @@ fn schema_34_upgrade_keeps_rows() {
         c.execute_batch("DROP TABLE rail_folder_items; DROP TABLE rail_folders; PRAGMA user_version = 33;").unwrap();
     }
     let c = db::open(&p).unwrap();
-    assert_eq!(db::user_version(&c).unwrap(), 34);
+    assert_eq!(db::user_version(&c).unwrap(), db::SCHEMA_VERSION);
     assert_eq!(peers::list(&c).unwrap().len(), 1);
     assert_eq!(groups::list(&c).unwrap().len(), 1);
     assert!(rail_folders::list(&c).unwrap().is_empty());

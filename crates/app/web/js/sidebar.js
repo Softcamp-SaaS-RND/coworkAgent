@@ -3,10 +3,11 @@ import { api } from "./core/api.js";
 import { $, act, el, ico, needsRender, unchanged } from "./core/dom.js";
 import { state } from "./core/state.js";
 import { agentTile, kindChip } from "./core/widgets.js";
-import { agentConvSections, agentTag, convListParts, convMeta, convRows, convSections, starDetail, visibleConvRows } from "./logic/conv.js";
+import { agentConvSections, agentTag, convListParts, convMeta, convRows, convSections, rowHead, starDetail, titleColorClass, visibleConvRows } from "./logic/conv.js";
+import { peerAgentsDue } from "./logic/agent.js";
 import { displayName, formatTime } from "./logic/format.js";
 import { sortByPos } from "./logic/order.js";
-import { peerGroups, waitingByPeer } from "./logic/peer.js";
+import { peerGroups, presence, waitingByPeer } from "./logic/peer.js";
 import { inGroup, scopeQuery, splitKey } from "./logic/rail.js";
 import { SESSION_NEW, route, sideNav, sideSub, starredSections } from "./logic/shell.js";
 import { SendLatest } from "./logic/sync.js";
@@ -15,7 +16,7 @@ import { openConvMenu, openGroupPicker } from "./conv-menu.js";
 import { renderConvHead } from "./conv.js";
 import { convGrab, keepFocus, keepOrder, orderStamp } from "./drag.js";
 import { refreshHome } from "./home.js";
-import { railGroupOf, renderRail, scopedConvs } from "./rail.js";
+import { loadPeerAgents, railGroupOf, renderRail, scopedConvs } from "./rail.js";
 import { loadRequests } from "./requests.js";
 import { renderPeerList } from "./settings/conn.js";
 
@@ -118,9 +119,28 @@ export async function toggleStar(c) {
   });
 }
 
-/// `opts.star` = 줄 머리 ★(즐겨찾기 빼기), `opts.detail` = 제목 줄 아래 둘째 줄, `opts.agent` = 유형 아이콘 대신 답한 내 에이전트 타일 · 시각 뒤 `[이름]`.
-export function convItem({ c, label }, section, sideList = false, opts = {}) {
+/// 대화 줄 머리 아이콘 서명 — 내 에이전트 색 · 아이콘, 받아 둔 상대 에이전트 아이콘(바뀌면 줄을 다시 그린다).
+function headIconsSig() {
+  return [state.agents.map((a) => [a.name, a.color, a.icon]), [...state.peerAgentIcons].map(([id, m]) => [id, [...m]])];
+}
+
+/// 보이는 보낸 대화의 페어링된 상대 에이전트 아이콘 — 없거나 오래됐으면 묻는다(상대당 한 번, `peerAgentsDue`). 받으면 `loadPeerAgents` 가 다시 그린다.
+/// 배경으로 묻는 것이라 처음 한 번 뒤로는 방금 통신한 상대만 — 꺼진 상대를 10초마다 두드리지 않는다(그 대화를 열면 대화 화면이 묻는다).
+function wantPeerIcons(rows) {
+  const ids = new Set(rows.filter(({ c }) => c.dir === "out").map(({ c }) => c.peer_id));
+  for (const id of ids) {
+    const p = state.peers.find((x) => x.id === id);
+    if (!p?.paired) continue;
+    const asked = state.peerAgents.has(id);
+    if (asked && presence(p).key === "offline") continue;
+    if (peerAgentsDue(asked, state.peerAgents.get(id), state.peerAgentsAt.get(id), Date.now())) loadPeerAgents(id);
+  }
+}
+
+/// `opts.star` = 줄 머리 ★(즐겨찾기 빼기), `opts.detail` = 제목 줄 아래 둘째 줄, `opts.agent` = 시각 뒤 `[이름]`.
+export function convItem({ c, label }, section, opts = {}) {
   const meta = convMeta(c);
+  const head = rowHead(c, state.agents, state.peerAgentIcons.get(c.peer_id));
   const cls = [state.current?.id === c.id ? "current" : "", meta.unread ? "unread" : ""].filter(Boolean).join(" ");
   return el(
     "li",
@@ -137,16 +157,15 @@ export function convItem({ c, label }, section, sideList = false, opts = {}) {
     el(
       "a",
       { href: `#c/${c.id}`, title: label.sub, draggable: "false" },
-      // 한 줄: 유형 아이콘(무채 — 응답 = 로봇 · 문의 = 사람 · 공유 = 눈) · 제목 · 실행 중 점 · 안 읽음 수 · 시각.
-      // 사이드바 대화 목록(`sideList`)의 내 대화 줄은 아이콘 없음 — 그 목록의 기본이 내가 연 대화라 다른 절(에이전트 · 공유)만 표시한다.
-      opts.agent ? agentTile(state.agents.find((a) => a.name === c.agent)?.color, "small", state.agents.find((a) => a.name === c.agent)?.icon) : sideList && c.dir === "out" ? "" : kindChip(c, "room-kind"),
+      // 한 줄: 그 대화 에이전트 캐릭터(`rowHead` — 보낸 = 상대 에이전트 · 받은 = 내 에이전트, 공유 = 눈) · 제목(고른 글자색) · 실행 중 점 · 안 읽음 수 · 시각.
+      head.chip ? kindChip(c, "room-kind") : agentTile(head.color, "small", head.icon),
       el(
         "span",
         { class: "room-text" },
         el(
           "span",
           { class: "title" },
-          el("span", { class: "room-title", text: label.title }),
+          el("span", { class: `room-title ${titleColorClass(c.title_color)}`.trim(), text: label.title }),
           meta.running ? el("span", { class: "spin", role: "img", "aria-label": meta.state, title: meta.state }) : "",
           meta.unread ? el("span", { class: "count unread-n", "aria-label": `안 읽음 ${c.unread}`, text: String(c.unread) }) : "",
           opts.agent
@@ -175,7 +194,8 @@ export function renderConvList() {
   const group = railGroupOf();
   const rows = visibleConvRows(convRows(sortByPos(scopedConvs()), state.peerNames, null, q), group);
   const sections = convSections(rows, state.railPeer == null ? pairedIds() : null, state.peerNames);
-  const sig = [q, state.railPeer, group && [group.id, group.convs, group.peers], state.groups.length, state.current?.id, rows, sections.map((s) => s.title)];
+  wantPeerIcons(rows);
+  const sig = [q, state.railPeer, group && [group.id, group.convs, group.peers], state.groups.length, state.current?.id, rows, sections.map((s) => s.title), headIconsSig()];
   if (unchanged($("conv_sections"), JSON.stringify(sig))) return;
   const empty = el("li", { class: "hint", text: q ? "맞는 대화 없음" : "대화 없음" });
   const add = (peer) =>
@@ -210,7 +230,7 @@ export function renderConvList() {
       ...sections.map((s) => {
         // 묶음 — 나 · 상대 타일 = 내 대화(머리 없음) · 공유 대화(머리), 에이전트 대화는 '나' 의 사이드바 '에이전트 응답' 화면. 그룹 타일은 묶음마다 머리.
         const parts = convListParts(s.rows, group);
-        const list = (g) => el("ul", { class: "side-list" }, ...g.rows.map((r) => convItem(r, splitKey(s.key, g.dir), true)));
+        const list = (g) => el("ul", { class: "side-list" }, ...g.rows.map((r) => convItem(r, splitKey(s.key, g.dir))));
         const lists = parts.length
           ? parts.flatMap((g) =>
               g.head ? [el("div", { class: "dir-head" }, el("span", { text: g.title }), el("b", { text: String(g.rows.length) })), list(g)] : [list(g)],
@@ -227,7 +247,8 @@ export function renderConvList() {
 /// 즐겨찾기 화면 — 고른 타일 범위의 ★ 대화방, 대화방 줄 그대로('나' · 그룹은 상대별 절). ☆ 를 끄면 다음 그리기에서 빠진다.
 export function renderStarred() {
   const sections = starredSections(sortByPos(scopedConvs()), state.peerNames, state.railPeer == null ? pairedIds() : null);
-  const sig = JSON.stringify([state.current?.id, sections.map((s) => [s.key, s.title, s.rows.map((r) => [r.c, r.label])])]);
+  wantPeerIcons(sections.flatMap((s) => s.rows));
+  const sig = JSON.stringify([state.current?.id, sections.map((s) => [s.key, s.title, s.rows.map((r) => [r.c, r.label])]), headIconsSig()]);
   if (!needsRender($("starred_list"), sig, false)) return;
   $("starred_list").replaceChildren(
     ...(sections.length
@@ -236,7 +257,7 @@ export function renderStarred() {
             "section",
             { class: "side-section" },
             el("h2", { class: "side-title" }, el("span", { text: s.title })),
-            el("ul", { class: "side-list" }, ...s.rows.map((r) => convItem(r, `starred:${s.key}`, false, { star: true, detail: starDetail(r.c, state.peerNames.get(r.c.peer_id)) }))),
+            el("ul", { class: "side-list" }, ...s.rows.map((r) => convItem(r, `starred:${s.key}`, { star: true, detail: starDetail(r.c, state.peerNames.get(r.c.peer_id)) }))),
           ),
         )
       : [el("p", { class: "empty hint", text: "즐겨찾기 없음" })]),
@@ -257,7 +278,7 @@ export function renderAgentConvs() {
             { class: "side-section" },
             // 사용자 이름만 — 대화 수는 없다, 안 읽음은 줄마다.
             el("h2", { class: "side-title" }, el("span", { text: s.title })),
-            el("ul", { class: "side-list" }, ...s.rows.map((r) => convItem(r, s.key, false, { agent: true }))),
+            el("ul", { class: "side-list" }, ...s.rows.map((r) => convItem(r, s.key, { agent: true }))),
           ),
         )
       : [el("p", { class: "empty hint", text: "에이전트 응답 없음" })]),

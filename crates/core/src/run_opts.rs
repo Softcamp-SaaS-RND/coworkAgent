@@ -46,6 +46,9 @@ pub const TILE_ICON_PREFIX: &str = "set:";
 pub const TILE_ICONS: [&str; 16] = [
     "user_01", "user_02", "user_03", "user_04", "user_05", "user_06", "user_07", "user_08", "user_09", "user_10", "user_11", "user_12", "user_13", "user_14", "user_15", "user_16",
 ];
+/// 레일 폭(px, 넓은 화면) — 손잡이로 놓은 폭. 없으면 타일 크기의 기본 폭.
+pub const RAIL_WIDTH_KEY: &str = "ui_rail_width";
+pub const RAIL_WIDTHS: std::ops::RangeInclusive<i64> = 64..=360;
 /// 사이드바(대화 목록) 폭(px).
 pub const SIDE_WIDTH_KEY: &str = "ui_side_width";
 pub const SIDE_WIDTHS: std::ops::RangeInclusive<i64> = 200..=560;
@@ -59,7 +62,7 @@ pub const ME_ALIAS_KEY: &str = "me_alias";
 pub const ME_ICON_KEY: &str = "me_icon";
 /// '나' 타일 색 — [`crate::agents::ICON_COLORS`] 중 하나, 빈 값 = 흑연(기본).
 pub const ME_COLOR_KEY: &str = "me_color";
-/// 상대 · 그룹 타일의 처음 색 — [`crate::agents::ICON_COLORS`] 앞 여섯(흰색 빼고) 중 무작위 하나(SQL 식, 새 행 · 스키마 29 의 있던 행에 한 번 쓴다).
+/// 스키마 29 가 있던 상대 · 그룹 행에 한 번 쓴 색 — [`crate::agents::ICON_COLORS`] 앞 여섯(흰색 빼고) 중 무작위 하나(SQL 식). 새 행은 흰색.
 pub const TILE_COLOR_RANDOM: &str = "(CASE abs(random()) % 6 WHEN 0 THEN 'agent-tile' WHEN 1 THEN 'peer-1' WHEN 2 THEN 'peer-2' \
      WHEN 3 THEN 'peer-3' WHEN 4 THEN 'peer-4' ELSE 'peer-5' END)";
 
@@ -224,6 +227,38 @@ pub fn rail_order(conn: &Connection) -> rusqlite::Result<String> {
     Ok(settings::get(conn, RAIL_ORDER_KEY)?
         .filter(|t| RAIL_ORDERS.contains(&t.as_str()))
         .unwrap_or_else(|| RAIL_ORDERS[0].into()))
+}
+
+/// 레일 폭 — 없거나 범위 밖이면 `None`(타일 크기 기본 폭).
+pub fn rail_width(conn: &Connection) -> rusqlite::Result<Option<i64>> {
+    Ok(settings::get(conn, RAIL_WIDTH_KEY)?
+        .and_then(|v| v.parse().ok())
+        .filter(|w| RAIL_WIDTHS.contains(w)))
+}
+
+/// 대화 이름 글자색 — 빈 값 = 기본(`None`), 아니면 [`crate::agents::ICON_COLORS`] 앞 여섯(흰색은 글자색이 아니다) 중 하나.
+pub fn clean_title_color(s: &str) -> Result<Option<String>, String> {
+    if s.is_empty() {
+        return Ok(None);
+    }
+    if crate::agents::ICON_COLORS[..6].contains(&s) {
+        return Ok(Some(s.to_string()));
+    }
+    Err(format!("글자색은 빈 값 또는 {} 중 하나", crate::agents::ICON_COLORS[..6].join(" · ")))
+}
+
+/// 대화 메모 최대 글자 수(코드 포인트).
+pub const MEMO_MAX: usize = 4000;
+
+/// 대화 메모 — 공백뿐이면 지움(`None`), [`MEMO_MAX`] 자를 넘으면 거절. 글은 그대로(앞뒤 공백 · 줄바꿈 유지).
+pub fn clean_memo(s: &str) -> Result<Option<String>, String> {
+    if s.trim().is_empty() {
+        return Ok(None);
+    }
+    if s.chars().count() > MEMO_MAX {
+        return Err(format!("메모는 {MEMO_MAX}자까지"));
+    }
+    Ok(Some(s.to_string()))
 }
 
 /// 사이드바 폭 — 없거나 범위 밖이면 [`DEFAULT_SIDE_WIDTH`].

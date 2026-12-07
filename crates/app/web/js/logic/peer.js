@@ -115,3 +115,8 @@ export function unreadByPeer(convs) {
 export function tileUnread(convs) {
   return unreadByPeer(convs.filter((c) => c.dir !== "in"));
 }
+
+/// 페어링 해제 상대 기록 삭제 확인 글 — 이 PC 에서만 · 되돌릴 수 없음.
+export function forgetAsk(name) {
+  return `${name}와(과)의 대화 기록(대화 · 글 · 북마크 · 요청)을 이 PC 에서 모두 지웁니다.\n\n상대에게 알리지 않으며 되돌릴 수 없습니다. 지울까요?`;
+}

@@ -197,8 +197,6 @@ import {
   agentPatch,
   AGENT_COLORS,
   agentColor,
-  agentSavedText,
-  agentSaveFailText,
   agentDeleteAsk,
   AGENT_ICONS,
   agentIconUrl,
@@ -307,10 +305,7 @@ test("시간 표기", () => {
   assert.equal(formatTime(null), "");
 });
 
-test("agent_dialogs — 에이전트 상세 저장 완료 · 실패 창 · 삭제 확인 글", () => {
-  assert.equal(agentSavedText("가이드"), "에이전트 가이드를 저장했습니다.");
-  assert.equal(agentSavedText("guide"), "에이전트 guide을(를) 저장했습니다.");
-  assert.equal(agentSaveFailText("가이드", "폴더가 없습니다"), "에이전트 가이드 저장 실패: 폴더가 없습니다");
+test("agent_dialogs — 에이전트 상세 저장 실패 창 · 삭제 확인 글", () => {
   const ask = agentDeleteAsk("검토봇");
   assert.ok(ask.startsWith("에이전트 검토봇을 삭제할까요?"), ask);
   assert.ok(ask.includes("세션"), "이어 쓰던 세션이 끊김을 알린다");
@@ -2599,7 +2594,7 @@ test("screen_settings_1x — 설정 '타일 크기'(크게 · 작게 — #1z 표
   assert.match(html, /<label for="notify_sound"><span class="ico ico-volume lead" aria-hidden="true"><\/span>효과음<\/label>.*?<input type="checkbox" id="notify_sound" role="switch">/);
   const css = readFileSync(new URL("./app.css", import.meta.url), "utf8");
   assert.ok(css.includes("--rail-w-small:"), "레일 폭 토큰");
-  assert.match(css, /@media \(min-width: 721px\) \{\s*#app\.tile-small \{ --rail-w: var\(--rail-w-small\); \}/);
+  assert.match(css, /@media \(min-width: 721px\) \{\s*#app \{ --rail-w: var\(--rail-w-user, var\(--rail-w-normal\)\); \}[^\n]*\n\s*#app\.tile-small \{ --rail-w: var\(--rail-w-user, var\(--rail-w-small\)\); \}/, "놓은 폭(#1z-26)은 넓은 화면에서만");
   assert.match(css, /grid-template-columns: var\(--rail-w\) auto auto minmax\(0, 1fr\) auto;/, "레일 열 = --rail-w(#1z 끌기)");
 });
 
@@ -2660,8 +2655,8 @@ test("inbox_rows_author — 메시지 줄에 발화자(#1z): 주고받은 메시
 
 test("rail_size — 레일 끌기 경계(#1z): 120px 미만 크게 · 이상 작게, 놓는 폭 72 · 168", () => {
   assert.deepEqual([64, 119].map(railSize), ["normal", "normal"]);
-  assert.deepEqual([120, 121, 240].map(railSize), ["small", "small", "small"]);
-  assert.deepEqual([RAIL_W.normal, RAIL_W.small, RAIL_W.split, RAIL_W.min, RAIL_W.max], [72, 168, 120, 64, 240]);
+  assert.deepEqual([120, 121, 360].map(railSize), ["small", "small", "small"]);
+  assert.deepEqual([RAIL_W.normal, RAIL_W.small, RAIL_W.split, RAIL_W.min, RAIL_W.max], [72, 168, 120, 64, 360]);
 });
 
 test("note_count — 의견 글자 수(#1z): 문자 수 / 200, 줄바꿈도 한 글자", () => {
@@ -2971,10 +2966,10 @@ test("레일 폴더 — 나누기(폴더 안 상대 먼저 · 그룹 뒤 · 받�
   assert.equal(folderPicked(inside.get(7), 2, null), true);
   assert.equal(folderPicked(inside.get(7), null, 10), true);
   assert.equal(folderPicked(inside.get(7), 1, 20), false);
-  assert.equal(folderNameError("  ", folders), "폴더 이름은 1 ~ 40자");
+  assert.equal(folderNameError("  ", folders), "필터 이름은 1 ~ 40자");
   assert.equal(folderNameError("가".repeat(40), folders), null);
-  assert.equal(folderNameError("가".repeat(41), folders), "폴더 이름은 1 ~ 40자");
-  assert.equal(folderNameError(" 서버 작업 ", folders), "같은 이름의 폴더가 있습니다");
+  assert.equal(folderNameError("가".repeat(41), folders), "필터 이름은 1 ~ 40자");
+  assert.equal(folderNameError(" 서버 작업 ", folders), "같은 이름의 필터가 있습니다");
   assert.equal(folderNameError("서버 작업", folders, 7), null, "이름 바꾸기 — 자기 이름");
   assert.equal(railSection(7), "folder:7");
   assert.equal(railSection(null), null);

@@ -18,12 +18,12 @@ flowchart LR
     UIA["브라우저 웹UI"] -- "HTTP 127.0.0.1:동적포트\nAuthorization: Bearer" --> APPA["coworkAgent 주 인스턴스\n(an-app / an-agent)"]
     CLIA["coworkAgent CLI"] -- "HTTP 127.0.0.1:동적포트\ninstance.json 토큰" --> APPA
     APPA --- DBA[("SQLite\n(peers / outbox / messages)")]
-    APPA --- KEYA[["identity.key\n(Ed25519 PKCS#8)"]]
+    APPA --- KEYA{{"identity.key\n(Ed25519 PKCS#8)"}}
   end
 
   subgraph PCB["PC B (에이전트 등록 · 수신 측)"]
     APPB["coworkAgent 주 인스턴스\n(0.0.0.0:47100 수신)"] --- DBB[("SQLite\n(peers / outbox / messages)")]
-    APPB --- KEYB[["identity.key\n(Ed25519 PKCS#8)"]]
+    APPB --- KEYB{{"identity.key\n(Ed25519 PKCS#8)"}}
     APPB -- "stdin (맥락 + 본문)\nspawn_blocking" --> RUNB["claude -p / codex exec\n(읽기 전용 가드)"]
   end
 

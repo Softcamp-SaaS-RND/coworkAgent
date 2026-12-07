@@ -9,7 +9,7 @@ import { route } from "./logic/shell.js";
 import { OneAtATime, loadersFor, mergeChanges } from "./logic/sync.js";
 import { loadActivity, loadSaved } from "./activity.js";
 import { openConversation } from "./conv.js";
-import { loadRuns } from "./detail.js";
+import { loadRuns, runsShown } from "./detail.js";
 import { refreshHome } from "./home.js";
 import { loadPeerMessages } from "./peers.js";
 import { loadFolders, loadGroups, loadPeers, pickRail } from "./rail.js";
@@ -37,7 +37,7 @@ export async function refreshOnce(only) {
   if (r.view === "requests" && want("requests")) await loadRequests();
   if (r.view === "saved" && want("saved")) await loadSaved();
   if (r.view === "peer" && want("peer")) await loadPeerMessages(r.id);
-  if (!$("detail").hidden && want("runs")) await loadRuns();
+  if (runsShown() && want("runs")) await loadRuns();
   if (r.view === "settings" && want("settings")) await showMe(); // 열린 피어 연결 수
   if (want("counts")) await loadCounts();
 }

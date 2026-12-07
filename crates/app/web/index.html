@@ -46,8 +46,8 @@
 
     <nav id="rail" aria-label="PC 전환">
       <button type="button" id="rail_me" class="rail-btn me" aria-label="나">나</button>
-      <div id="rail_folders" class="rail-folders" aria-label="폴더"></div>
-      <button type="button" id="rail_folder_add" class="rail-btn add add-text" title="새 폴더"><span class="ico ico-folder lead" aria-hidden="true"></span>폴더</button>
+      <div id="rail_folders" class="rail-folders" aria-label="필터"></div>
+      <button type="button" id="rail_folder_add" class="rail-btn add add-text" title="새 필터"><span class="ico ico-building lead" aria-hidden="true"></span>필터</button>
       <hr id="rail_folder_sep" class="rail-sep">
       <div id="rail_pcs"></div>
       <button type="button" id="rail_add" class="rail-btn add add-text" title="초대 수락"><span class="ico ico-user-plus lead" aria-hidden="true"></span>사용자</button>
@@ -61,7 +61,7 @@
         </svg>
       </button>
     </nav>
-    <div id="rail_resize" role="separator" aria-orientation="vertical" aria-label="레일 폭 — 놓으면 크게 · 작게" aria-valuemin="72" aria-valuemax="168" aria-valuenow="168" tabindex="0"></div>
+    <div id="rail_resize" role="separator" aria-orientation="vertical" aria-label="레일 폭 — 끌어 조절, ← 크게 · → 작게" aria-valuemin="64" aria-valuemax="360" aria-valuenow="72" tabindex="0"></div>
 
     <aside id="sidebar" aria-label="대화 목록">
       <div class="side-head">
@@ -237,8 +237,11 @@
             <button id="ctx_btn" type="button" class="tool-btn ctx-btn" aria-haspopup="menu" data-level="unknown" aria-label="컨텍스트">
               <span class="ico ico-gauge" aria-hidden="true"></span><span id="ctx_text">컨텍스트 알 수 없음</span>
             </button>
-            <button id="saved_btn" type="button" class="tool-btn" title="이 대화의 북마크" aria-label="이 대화의 북마크">
+            <button id="saved_btn" type="button" class="tool-btn" title="이 대화의 북마크" aria-label="이 대화의 북마크" aria-haspopup="menu">
               <span class="ico ico-bookmark" aria-hidden="true"></span>북마크 <span id="saved_n" class="count"></span>
+            </button>
+            <button id="req_btn" type="button" class="tool-btn" title="이 대화의 요청" aria-label="이 대화의 요청" aria-haspopup="menu">
+              <span class="ico ico-inbox" aria-hidden="true"></span>요청 <span id="req_n" class="count"></span>
             </button>
             <button id="detail_btn" type="button" class="tool-btn" title="세부정보" aria-pressed="false">
               <span class="ico ico-panel" aria-hidden="true"></span>세부정보
@@ -530,21 +533,13 @@
         </button>
       </header>
       <div class="detail-body">
-        <section class="detail-sec">
-          <h3><span class="ico ico-monitor lead" aria-hidden="true"></span>이 PC 실행 <span id="detail_runs_n" class="stat"></span></h3>
-          <ol id="detail_runs" class="saved-list"></ol>
-        </section>
-        <section class="detail-sec">
-          <h3><span class="ico ico-activity lead" aria-hidden="true"></span>진행</h3>
-          <ol id="detail_steps" class="steps"></ol>
-        </section>
+        <details id="detail_memo_sec" class="detail-sec detail-progress detail-memo" open>
+          <summary><span class="ico ico-pencil lead" aria-hidden="true"></span>메모 <span id="detail_memo_state" class="hint"></span></summary>
+          <textarea id="detail_memo" rows="4" maxlength="4000" aria-label="메모" placeholder="이 대화에 대한 내 메모 — 이 PC 에만 남고 상대에게 보내지 않습니다"></textarea>
+        </details>
         <section class="detail-sec">
           <h3><span class="ico ico-info lead" aria-hidden="true"></span>대화 정보</h3>
           <dl id="info_rows" class="info"></dl>
-        </section>
-        <section id="detail_files_sec" class="detail-sec" hidden>
-          <h3 class="files-head"><button type="button" id="detail_files_toggle" class="sec-toggle" aria-expanded="false" aria-controls="detail_files"><span class="ico ico-folder lead" aria-hidden="true"></span>에이전트 폴더</button><button type="button" id="detail_files_refresh" class="icon-btn" title="새로 고침" aria-label="폴더 새로 고침" hidden><span class="ico ico-refresh" aria-hidden="true"></span></button></h3>
-          <ul id="detail_files" class="file-tree" hidden></ul>
         </section>
         <section id="detail_share_sec" class="detail-sec" hidden>
           <h3><span class="ico ico-eye lead" aria-hidden="true"></span>관람자 <span id="detail_share_n" class="count"></span></h3>
@@ -556,6 +551,10 @@
           </div>
           <button type="button" id="share_leave_btn" class="small" hidden>나가기</button>
         </section>
+        <section id="detail_files_sec" class="detail-sec" hidden>
+          <h3 class="files-head"><button type="button" id="detail_files_toggle" class="sec-toggle" aria-expanded="false" aria-controls="detail_files"><span class="ico ico-folder lead" aria-hidden="true"></span>에이전트 폴더</button><button type="button" id="detail_files_refresh" class="icon-btn" title="새로 고침" aria-label="폴더 새로 고침" hidden><span class="ico ico-refresh" aria-hidden="true"></span></button></h3>
+          <ul id="detail_files" class="file-tree" hidden></ul>
+        </section>
         <section id="detail_req_sec" class="detail-sec">
           <h3><span class="ico ico-inbox lead" aria-hidden="true"></span>요청 <span id="detail_req_n" class="count"></span></h3>
           <ol id="detail_req" class="saved-list"></ol>
@@ -564,6 +563,12 @@
           <h3><span class="ico ico-bookmark lead" aria-hidden="true"></span>북마크 <span id="detail_saved_n" class="count"></span></h3>
           <ol id="detail_saved" class="saved-list"></ol>
         </section>
+        <details id="detail_progress" class="detail-sec detail-progress">
+          <summary><span class="ico ico-activity lead" aria-hidden="true"></span>진행 <span id="detail_step_now" class="hint"></span></summary>
+          <ol id="detail_steps" class="steps"></ol>
+          <h4><span class="ico ico-monitor lead" aria-hidden="true"></span>이 PC 실행 <span id="detail_runs_n" class="stat"></span></h4>
+          <ol id="detail_runs" class="saved-list"></ol>
+        </details>
       </div>
     </aside>
   </div>

@@ -192,7 +192,8 @@ export function tileGrab(ev) {
     ghost.style.transform = `translate(${e.clientX - (sx - box.left)}px, ${e.clientY - (sy - box.top)}px)`;
     clearDrop();
     drop = null;
-    const folder = into ? document.elementFromPoint(e.clientX, e.clientY)?.closest?.('[data-drag="rail_folder"]') : null;
+    // 필터 머리(연필 포함) 위도 그 필터 — 연필이 보이는 동안 그 위에 놓아도 넣기.
+    const folder = into ? document.elementFromPoint(e.clientX, e.clientY)?.closest?.(".rail-folder-head")?.querySelector('[data-drag="rail_folder"]') : null;
     // 자기 폴더 머리 위는 넣기가 아니다(이미 그 안) — 폴더 안 맨 위로 옮기려다 머리에 닿아도 자리 옮기기로.
     if (folder && railSection(Number(folder.dataset.id)) !== d.section) {
       folder.classList.add("drop-into");
@@ -274,7 +275,7 @@ export function stepMove(d, dir) {
       : d.kind === "group"
         ? (state.groups.find((g) => g.id === d.id)?.name ?? "")
         : d.kind === "rail_folder"
-          ? `폴더 ${state.railFolders.find((f) => f.id === d.id)?.name ?? ""}`
+          ? `필터 ${state.railFolders.find((f) => f.id === d.id)?.name ?? ""}`
         : (moved?.querySelector(".room-title")?.textContent ?? "대화");
   $("order_live").textContent = movedText(name, ids().indexOf(d.id));
 }
