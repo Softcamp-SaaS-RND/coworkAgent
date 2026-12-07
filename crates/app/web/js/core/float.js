@@ -14,7 +14,7 @@ export function openFloat(anchor, role, label, children) {
   floatFrom = anchor;
   const r = anchor.getBoundingClientRect();
   const side = anchor.closest("#rail") != null && window.matchMedia("(min-width: 721px)").matches; // 좁은 화면의 가로 레일은 아래로 연다
-  placeFloat(side ? r.right + 8 : r.left, side ? r.top : r.bottom + 4);
+  placeFloat(side ? $("rail").getBoundingClientRect().right + 8 : r.left, side ? r.top : r.bottom + 4); // 레일 메뉴 = 레일 밖, 누른 자리와 같은 높이
   box.querySelector("input, button")?.focus();
 }
 

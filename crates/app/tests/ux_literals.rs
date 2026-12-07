@@ -610,6 +610,7 @@ const PRESENT: &[(&str, &str, &str)] = &[
     ("app", "placeFloat(parseFloat(f.style.left) || 8, parseFloat(f.style.top) || 8);", "#1z-27 R2 펼침 뒤 다시 자르기"),
     ("app.css", ".picker { width: 380px; max-width: 100%; }", "#1z-27 R1 상자 스크롤에서 대화 추가 상자 가로 스크롤바 없음"),
     ("app", r##"const side = anchor.closest("#rail") != null && window.matchMedia("(min-width: 721px)").matches;"##, "#1z-27 R1 좁은 화면 가로 레일 = 아래로 열기"),
+    ("app", r##"placeFloat(side ? $("rail").getBoundingClientRect().right + 8 : r.left, side ? r.top : r.bottom + 4);"##, "레일 메뉴 = 레일 밖 같은 높이(필터 고치기가 레일을 가리지 않게)"),
     ("app", "closeHeadList(); // 다른 화면 · 대화로 — 머리 목록은 그 대화 것", "#1z-26 결정 15 해시 이동이면 머리 목록 닫힘"),
     ("app", r#"if ($("float").dataset.headList != null && !$("float").contains(ev.target) && !floatFrom?.contains(ev.target)) closeHeadList();"#, "#1z-26 결정 15 바깥 누름(다시 그려진 레일 · 사이드바 포함)이면 머리 목록 닫힘"),
     ("app", "kindTag(c),", "#1z-26 결정 16 개요 목록 · 미리보기 유형 칩"),
