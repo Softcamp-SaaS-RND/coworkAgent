@@ -7,12 +7,12 @@
      WEAK 줄은 기계가 매 실행 다시 단다 — 약한 gate 를 셀 수 있게 하는 표시이며
      판정에는 영향이 없다. -->
 
-측정 커밋: f9f9b454afaffa372301e773fb0000b8736bbf5f
+측정 커밋: 38173fba681f161d36f669260c40d9f168e1d4e4
 
 - [x] E1: A1 상자 높이 제한 · 스크롤 · 항목 안 줄어듦 literal
   CHECK: cargo test -p coworkagent-app --test ux_literals --test css_tokens
   EXPECT: /test result: ok. [1-9][0-9]* passed; 0 failed/
-  EVIDENCE: test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.29s
+  EVIDENCE: test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.34s
 
 - [x] E2: A1 실 화면 재현 — 필터 25개 · 1400 × 500 에서 상자가 화면 안 · 맨 아래 항목에 닿음(수동 — headless 재현 스크립트 수정 후 출력)
   EVIDENCE: 2026-12-07 Claude(이 세션) — scratchpad `menu-check.mjs`, 디버그 빌드(`72e18f4` 코드) · 임시 데이터 폴더 · Edge headless 1400 × 500 · 필터 25개 · 상대 타일 우클릭 → "필터로 옮기기": 수정 전 `bottom 935 > vh 500 · overflowY visible · lastInView false` → 수정 후 `top 8 · bottom 492 · clientH 482 · scrollH 925 · overflowY auto · lastInView true` (Windows 11). 라운드 2 수정(`f9f9b45`) 뒤 다시 돌려 같은 값
@@ -20,15 +20,15 @@
 - [x] E3: A2 회귀 없음 — 워크스페이스 시험 전부(환경 의존 1건 제외)
   CHECK: cargo test --workspace --no-fail-fast -- --skip existing_and_new_children_follow_root
   EXPECT: /test result: ok. [1-9][0-9]* passed; 0 failed/
-  EVIDENCE: test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+  EVIDENCE: test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
 
 - [x] E4: A2 웹 시험 · 경고 0 · 코드 정리
   CHECK: node --test --test-reporter=tap "crates/app/web/*.test.mjs" && cargo clippy --workspace --all-targets -- -D warnings && python tools/check_code_tidy.py
   EXPECT: PASS
   EVIDENCE: PASS — 제품 원본 126개 · 최대 925줄 · 이력 표식 0
 
-- [ ] E5: A3 병합 · 게시 — origin/main 트리 = 종결 트리, 릴리스 v1.4.12 Latest · exe 서명 Valid(SOFTCAMP CO.,LTD.) · 파일 버전 1.4.12(수동)
-  EVIDENCE: pending
+- [x] E5: A3 병합 · 게시 — origin/main 트리 = 종결 트리, 릴리스 v1.4.12 Latest · exe 서명 Valid(SOFTCAMP CO.,LTD.) · 파일 버전 1.4.12(수동)
+  EVIDENCE: 2026-12-07 Claude(이 세션) — origin/main `38173fb`(squash `32d6cc2` + 사용자 지시 레일 조정 amend · force-with-lease) 트리 = 로컬 코드 트리(`git rev-parse HEAD^{tree} origin/main^{tree}` 같음), `gh release create v1.4.12 --latest --target 38173fb` → releases/latest = v1.4.12, 사용자 서명본 `F:\coworkAgent.exe` `Get-AuthenticodeSignature` Valid · CN="SOFTCAMP CO.,LTD." · DigiCert 타임스탬프 · FileVersion 1.4.12 · SHA-256 `efcab02a…c40d4` = 게시 후 내려받은 파일 SHA, `cargo test -p coworkagent-app --test update -- --ignored real_` 2 passed
 
 
 WEAK: E2 CHECK 없음 — 수동 gate(사람이 적은 EVIDENCE 로 판정)
@@ -240,6 +240,12 @@ WEAK: E5 CHECK 없음 — 수동 gate(사람이 적은 EVIDENCE 로 판정)
 | R2-3 [medium] 펼침 다시 자르기가 눌린 폭으로 잼 | 사실 | `expandable` 이 `placeFloat(지금 left, top)` — 0 에 두고 다시 잼 |
 
 회귀 시험: `ux_literals` literal 4(폭 `100%` · `clientWidth` 기준 · 0 에 두고 재기 · 펼침 다시 두기). R1 의 `innerWidth` literal 2 는 대체.
+
+## 평가 메모
+
+- 라운드 2/2 수정은 상한이라 재리뷰 없음 — 리뷰어가 짚은 "공간을 차지하는 스크롤바" 조건은 이 PC headless(겹치는 스크롤바)에서 재현하지 못함, 코드는 `clientWidth` · `clientHeight` 기준으로 바꿈.
+- Task 밖 사용자 지시(2026-12-07, "task 없이 바로") 레일 조정 3건이 같은 1.4.12 에 들어감 — 레일 둥근 판 · 간격 · 레일 메뉴 레일 밖(`openFloat` 가로 = 레일 오른쪽 + 8px). E1 ~ E4 는 그 뒤 커밋에서 다시 잼.
+- 실 화면 확인(좁은 창 레일 메뉴 · '글자색 ▸' 펼침 · 필터 많은 "필터로 옮기기")은 사용자 기록 없음.
 
 ## 미조치 지적
 
