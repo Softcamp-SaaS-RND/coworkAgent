@@ -182,6 +182,8 @@ import {
   pruneDrafts,
   portText,
   MODELS,
+  THEMES,
+  resolveTheme,
 } from "./js/logic/settings.js";
 import {
   TOOLS_NOTE,
@@ -2973,4 +2975,26 @@ test("레일 폴더 — 나누기(폴더 안 상대 먼저 · 그룹 뒤 · 받�
   assert.equal(folderNameError("서버 작업", folders, 7), null, "이름 바꾸기 — 자기 이름");
   assert.equal(railSection(7), "folder:7");
   assert.equal(railSection(null), null);
+});
+
+test("ui_themes — 5종 테마(light · dark · paper · slate · sage) 해석 · HTML 옵션 · CSS 블록 일치", () => {
+  assert.deepEqual(THEMES, ["light", "dark", "paper", "slate", "sage"]);
+  for (const t of THEMES) assert.equal(resolveTheme(t), t, t);
+  for (const bad of [undefined, null, "", "blue", "DARK", "Light", "paper "]) {
+    assert.equal(resolveTheme(bad), "light", JSON.stringify(bad));
+  }
+  const html = readFileSync(new URL("./index.html", import.meta.url), "utf8");
+  const css = readFileSync(new URL("./app.css", import.meta.url), "utf8");
+  const sel = html.match(/<select id="ui_theme">([\s\S]*?)<\/select>/);
+  assert.ok(sel, "ui_theme select");
+  const opts = [...sel[1].matchAll(/<option value="([^"]+)">/g)].map((m) => m[1]);
+  assert.deepEqual(opts, THEMES, "HTML 옵션 = THEMES");
+  const blocks = [...css.matchAll(/:root\[data-theme="([^"]+)"\]/g)].map((m) => m[1]);
+  assert.deepEqual(["light", ...blocks], THEMES, "CSS data-theme 블록 = THEMES");
+  for (const tok of ["--rail-surface:", "--rail-active:", "--rail-border:", "--rail-outline:"]) {
+    assert.ok(css.includes(tok), tok);
+  }
+  for (const t of ["paper", "slate", "sage"]) {
+    assert.ok(css.includes(`--${t}-rail-2: #27272A;`), `${t} 나 타일 흑연 기본 색 보존`);
+  }
 });

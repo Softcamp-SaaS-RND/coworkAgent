@@ -439,25 +439,24 @@ async fn outbox_lists_my_messages_to_peer() {
 #[tokio::test(flavor = "multi_thread")]
 async fn theme_setting_persists() {
     let a = side("th").await;
-    let (code, s) = a
-        .call("PUT", "/api/settings", json!({ "ui_theme": "dark" }))
-        .await;
-    assert_eq!(code, 200, "{s}");
-    assert_eq!(s["ui_theme"], "dark");
-    let (code, s) = a
-        .call("PUT", "/api/settings", json!({ "ui_theme": "light" }))
-        .await;
-    assert_eq!(code, 200, "{s}");
-    assert_eq!(s["ui_theme"], "light");
-    let (code, _) = a
-        .call("PUT", "/api/settings", json!({ "ui_theme": "blue" }))
-        .await;
-    assert_eq!(code, 400);
-    // 다시 열어도(새 서버 · 같은 DB) 유지.
+    for theme in ["dark", "paper", "slate", "sage", "light", "paper"] {
+        let (code, s) = a
+            .call("PUT", "/api/settings", json!({ "ui_theme": theme }))
+            .await;
+        assert_eq!(code, 200, "{theme}: {s}");
+        assert_eq!(s["ui_theme"], theme);
+    }
+    for bad in ["blue", "LIGHT", ""] {
+        let (code, _) = a
+            .call("PUT", "/api/settings", json!({ "ui_theme": bad }))
+            .await;
+        assert_eq!(code, 400, "{bad}");
+    }
+    // 다시 열어도(새 서버 · 같은 DB) 마지막 저장값 유지.
     let (port, h) = web(&a.paths, a.node.clone(), a.chat.clone()).await;
     let (_, raw) = common::send_body(port, "GET", "/api/settings", &h, "").await;
     let s: Value = serde_json::from_str(raw.split("\r\n\r\n").nth(1).unwrap()).unwrap();
-    assert_eq!(s["ui_theme"], "light");
+    assert_eq!(s["ui_theme"], "paper");
 }
 
 /// 레일 타일 순서(#1l) — 기본 상대 → 그룹, 바꾸면 남고, 틀린 값은 400.

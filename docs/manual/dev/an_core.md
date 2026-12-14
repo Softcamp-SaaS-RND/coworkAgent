@@ -119,7 +119,7 @@ OS UI · HTTP · 암호를 모른다(SPKI 는 BLOB 으로만).
   질의가 `every` 초 전) · `asked(id)` · `reached(id)`(닿지 않음 시작을 지움 — 멈춘 뒤면 그대로) · `unreachable(id, stall_after) -> 멈췄나`(처음이면
   시작 시각, `stall_after` 초 지나면 `stalled_at`) · `resume(id)`(멈춤 · 닿지 않음 · 질의 시각을 지우고 다시 판정 — `wait`).
 - `run_opts` — 실행 옵션 · 화면 설정의 검증과 기본값 단일 지점. `DEFAULT_MODEL`(`sonnet`) · `DEFAULT_EFFORT`(`high`) · `EFFORTS` ·
-  설정 키 `MODEL_KEY` · `EFFORT_KEY` · `THEME_KEY`(`ui_theme` — `THEMES` `light` · `dark`, 없거나 틀리면 `THEMES[0]` = `light` — #1x) · `TILE_SIZE_KEY`(`ui_tile_size`
+  설정 키 `MODEL_KEY` · `EFFORT_KEY` · `THEME_KEY`(`ui_theme` — `THEMES` `light` · `dark` · `paper` · `slate` · `sage`, 없거나 틀리면 `THEMES[0]` = `light` — #1x · #1z-28) · `TILE_SIZE_KEY`(`ui_tile_size`
   — `TILE_SIZES` `small` · `normal`, #1x) · `HOME_VIEW_KEY`(`ui_home_view` — `HOME_VIEWS` `preview` · `list`, #1z-4) · `HOME_ZOOM_KEY`(`ui_home_zoom` — `HOME_ZOOMS` 100 · 125 · 150 · 175 · 200, `home_zoom` 없거나 밖이면 100, #1z-6) · `SIDE_WIDTH_KEY` · `RAIL_WIDTH_KEY`(`ui_rail_width` — `RAIL_WIDTHS` 64 ~ 360, `rail_width` 없거나 밖이면 `None`, #1z-26) · `ME_ALIAS_KEY` · `ME_ICON_KEY` · `MODELS`(`opus` · `sonnet` · `haiku` — #1d) · `valid_model`(목록 안) ·
   `valid_effort` · `clean_group` · `clean_alias` · `clean_title` · `clean_title_color`(#1z-26 — `""` = 기본 `None`, 아이콘 색 앞 여섯만 — 흰색 아님) · `clean_icon`(PNG data URL 또는 내장 그림 `set:{열쇠}` — `TILE_ICON_PREFIX` · `TILE_ICONS` 사람 캐릭터 16 `user_01` ~ `user_16`, 그림은 `crates/app/web/tile-icons/{열쇠}.png` · `pick_tile_icon` — 나 · 상대 · 그룹을 함께 세어 가장 적게 쓰인 것 가운데 무작위) · `defaults` · `resolve(conn, peer)`(상대 덮어쓰기 →
   전역 → 기본값) · `theme` · `tile_size`(없거나 틀리면 `small`) · `home_view`(없거나 틀리면 `preview`) · `side_width` · `me_tile`. 읽기는 `rusqlite::Result` — 없거나 틀린 값만 기본값, DB 오류는 그대로 낸다.

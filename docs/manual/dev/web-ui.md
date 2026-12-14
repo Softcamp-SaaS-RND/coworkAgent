@@ -327,8 +327,8 @@ S9 · D27 · D29.
 
 #1z-13 Graphite(결정 12 — 흑연 무채색 + 청록 강조 하나, 옛 #1p 시안 A 먹선 · 쪽빛) — 정본은 `app.css` 첫 `:root`. 색 · 글꼴 · 글꼴 크기 · 굵기 · 줄높이 · 간격 · 둥글기는 `:root` 밖에서 `var(--…)` 만
 쓴다 — `tests/css_tokens.rs` 가 막는다(예외 `0` · `auto` · `1px`(테두리만) · `-1px`(`.sr-only` 한 곳) · `50%` · `inherit` · `line-height: 1` · `@font-face` · `url(…)` 안 —
-`var(--이름, 대체)` 의 대체 값도 검사, 첫 `:root` 밖 사용자 속성은 `var(…)` · `url(…)` 만). 이름 그대로가 라이트, 다크는 `--dark-*` 를 `:root[data-theme="dark"]` 가 대입한다(기본 테마 라이트 — #1x, `index.html`
-`data-theme="light"` · 저장 값이 없으면 `light`).
+`var(--이름, 대체)` 의 대체 값도 검사, 첫 `:root` 밖 사용자 속성은 `var(…)` · `url(…)` 만). 이름 그대로가 라이트, 나머지 테마(`dark` · `paper` · `slate` · `sage` — #1z-28)는 `--{테마}-*` 를 `:root[data-theme="…"]` 가 대입한다(기본 테마 라이트 — #1x, `index.html`
+`data-theme="light"` · 저장 값이 없으면 `light`, `js/logic/settings.js` `THEMES` · `resolveTheme`).
 
 | 묶음 | 토큰 | 값(라이트 / 다크) |
 |---|---|---|
@@ -338,12 +338,12 @@ S9 · D27 · D29.
 | 강조 | `--accent` · `--accent-hover` · `--accent-soft` · `--on-accent` | 차분한 청록 #2F6F6B / #6FB3AC(채도 45 % 아래) — 링크 · 선택 · 초점 · 안 읽음 · 스위치에만 |
 | 상태 | `--agent` · `--run` · `--ok` · `--danger` · `--wait` · `--on-danger` | `--agent` = 강조색을 따름, 그 밖 차분한 색 — 글자/바탕 4.5:1 이상 |
 | 미리보기 카드 테두리 | `--card-agent` · `--card-mine` · `--card-watch` | 에이전트 대화 = `--agent` · 내 대화 #46607E / #8AA4C4 · 관전 = `--run`(#1z-14 결정 2 — 강조 하나의 예외, 바탕 대비 3:1 이상) |
-| 레일 · 얼굴 | `--rail` · `--rail-2` · `--rail-text` · `--on-dark` · `--avatar-bg` · `--avatar-text` · `--rail-w-small` | 레일은 두 테마 모두 어둡다, 레일 타일 · 얼굴 네모 = 무채(#E4E4E7 · #3F3F46 / #2E2E33 · #D4D4D8) · '나' = `--rail-2` + `--on-dark`, 작은 타일 레일 폭 168px(#1x) |
+| 레일 · 얼굴 | `--rail` · `--rail-surface` · `--rail-2` · `--rail-text` · `--rail-active` · `--rail-border` · `--rail-outline` · `--on-dark` · `--avatar-bg` · `--avatar-text` · `--rail-w-small` | (#1z-28) 밝은 테마(`light` #EAEBEF · `paper` #EAE3D5 · `sage` #E2EBE7)는 주변보다 한 톤 깊은 밝은 레일 + 넓은 화면 1px 테두리(`--rail-border`), 어두운 테마(`dark` #0C0C0E · `slate` #0B1120)는 어두운 레일. 펼친 필터 바탕 = `--rail-surface`, 선택 이름 · 열린 필터 · 레일 흰 타일 아이콘 = `--rail-active`, 내장 그림 윤곽 = `--rail-outline`, '나' 타일 흑연 기본 = `--rail-2`(#27272A / 다크 #26262A) + `--on-dark`, 작은 타일 레일 폭 168px(#1x) |
 | 에이전트 · 타일 아이콘 색 | `--agent-tile` · `--peer-1 ~ 5` | 사용자가 고르는 6색(이름이 저장됨 — `AGENT_COLORS`), 흰 아이콘 · 얼굴 4.5:1 이상 — 에이전트 · 나 · 상대 · 그룹 타일(#1z-15 `tileTint`) |
 | 글꼴 | `--font` · `--mono` | IBM Plex Sans KR(실행 파일 포함 — `/fonts/`) · 고정폭은 시스템(코드 · 키 · 지문 · 원문 · 숫자만) |
 | 크기 · 굵기 · 줄높이 | `--fs-xs ~ xl` · `--fw-regular/medium/bold` · `--lh-body` · `--lh-tight` | 12 · 13 · 14 · 16 · 20 · 400 · 500 · 600 · 1.6 · 1.3 |
 | 간격 | `--sp-1 ~ 7` · `--gap` · `--control-h` | 4 · 8 · 12 · 16 · 24 · 32 · 40(4pt) — 그 밖은 `calc` 로 토큰을 더한다 |
-| 둥글기 | `--radius-sm` · `--radius` · `--radius-lg` · `--radius-bubble` · `--radius-pill` | 6 · 10 · 14 · 14 · 999(#1z-26 결정 17 — 옛 4 · 6 · 8 · 8) — 얼굴 · 아바타 = 6, 레일 타일 = 10(작게 모양 = 6), 미리보기 카드 `--pv-radius` = `--radius-lg`. 넓은 화면(721px~)은 사이드바 · 본문 · 세부정보 = `--sp-2` 띄운 1px 테두리 둥근 판(`--radius-lg`, 바탕 `--bg`), 레일도 같은 둥글기 · 여백(레일 칸 `--rail-w` 안에서 왼쪽 · 위 · 아래만 띄움, 테두리 없음) |
+| 둥글기 | `--radius-sm` · `--radius` · `--radius-lg` · `--radius-bubble` · `--radius-pill` | 6 · 10 · 14 · 14 · 999(#1z-26 결정 17 — 옛 4 · 6 · 8 · 8) — 얼굴 · 아바타 = 6, 레일 타일 = 10(작게 모양 = 6), 미리보기 카드 `--pv-radius` = `--radius-lg`. 넓은 화면(721px~)은 사이드바 · 본문 · 세부정보 = `--sp-2` 띄운 1px 테두리 둥근 판(`--radius-lg`, 바탕 `--bg`), 레일도 같은 둥글기 · 여백(레일 칸 `--rail-w` 안에서 왼쪽 · 위 · 아래만 띄움, 1px `--rail-border` 테두리 — 다크는 레일 바탕과 같아 테두리 없음) |
 | 그 밖 | `--shadow` · `--backdrop` · `--pv-*` | 작은 그림자(팝오버 · 메뉴 · 끄는 줄만) · 대화 상자 뒤 · 개요 미리보기 크기 · 간격(색 없음) |
 
 - **AI 티로 쓰지 않는 것**(1p `design/tokens.json` `slop` — `gates.py design`): 말풍선 옆 띠 · 선택 안쪽 띠 · 점선 상자(끌어 놓기 표시는 예외) · 숫자 테두리 상자 ·
@@ -352,14 +352,13 @@ S9 · D27 · D29.
   범주 색(종류 · 상대마다 다른 색 면 · 테두리) · 색 띠(옆 · 위 — 상태 색 포함, 요청 보드 · 의견 상자 stage4-1) · 그라데이션 · 순검정 · 이모지 · 고른 줄 막대.
 - **고정폭**은 `.count` · `.fp` · `.kbd` · `.md code` · `.mono` · `.raw` · `.steps .at` · `kbd` 에만(한글이 드는 칩 · 부제 · 에이전트 이름 · 실행 메타 · 안내는 본문 글꼴,
   숫자는 `font-variant-numeric: tabular-nums`). 한글이 든 숫자 표시("안 읽음 n")는 `.stat`.
-- **대비** — 글자/바탕 짝(두 테마) · 주 단추 · 얼굴 네모 · 에이전트 아이콘 흰 글자를 `tests/ux_literals.rs` `token_contrast` 가 첫 `:root` 로 계산한다
-  (78 경우 4.5:1 — #1z-13, 상태 색은 올림 바탕 · 칩 바탕 위도, 옛 1p `gates.py contrast` · #1z-26 대화 이름 글자색 `--tc-*` · `--dark-tc-*` 여섯 × 바탕 여섯 × 두 테마).
+- **대비** — 글자/바탕 짝(5종 테마: 라이트 · 다크 · 페이퍼 · 슬레이트 · 세이지) · 주 단추 · 레일(`--rail-text` · `--rail-active` vs `--rail` · `--rail-surface`) · 얼굴 네모 · 에이전트 아이콘 흰 글자 · 내 말풍선 · 대화 이름 글자색(`--tc-*` 여섯 × 바탕 여섯)을 `tests/ux_literals.rs` `token_contrast` 가 첫 `:root` 로 계산한다(432 경우 4.5:1 이상, 미리보기 카드 테두리 `card-mine` 3:1 이상 — #1z-28).
 - **대화 이름 글자색**(#1z-26) — `.tc-{agent-tile|peer-1~5}` = 글자용 토큰 `--tc-*`(라이트 = 아이콘 색, 다크 = 밝힌 값). 대화 ⋯ '글자색 ▸'(`TITLE_COLORS`, 기본 = 클래스 없음),
   사이드바 · 즐겨찾기 · 에이전트 응답 줄 `.room-title` · 개요 목록 `.rows .meta strong` · 대화 머리 `#conv_title`. 연결 끊김에도 프로필 얼굴 색은 그대로(상태는 점 색).
 - **글꼴 파일** — `crates/app/web/fonts/`(IBM 배포 woff2 그대로 · SIL OFL 1.1 · `LICENSE.txt`), `server.rs` `FONTS` 가 `include_bytes` 로 넣고 토큰 없이 1년 캐시로
   준다. 파일을 바꾸면 이름을 바꾼다.
-- **흰색 아이콘 색** — `AGENT_COLORS` 끝 `white`: `.tile-shape.tinted.white` · `.agent-pa.white` · `.avatar.agent-av.white` = 투명 바탕 · 선 본문 색(`--text`), `.swatch.white` = 흰 면 + 선, `.msg.own-white` = `--subtle`. 흰색 얼굴을 감싸는 칸(레일 단추 · 편집 미리보기 · 말풍선 · 프로필 · 줄 타일 `.pa`)도 `:has()` 로 투명, 어두운 레일 위 흰색 얼굴 선은 `--on-dark`. 타일 편집의 그림 올리기는 `iconTurn` 차례가 최신일 때만 반영(늦게 끝난 올리기가 나중에 고른 내장 그림 · 지우기를 덮지 않음 — 변환 중 저장은 그 변환을 기다려 결과로 저장, 못 만들면 저장하지 않음).
-- **타일 내장 그림 파일** — `crates/app/web/tile-icons/`(사람 캐릭터 `user_01` ~ `user_16` — 얼굴 클로즈업(Antigravity 가 코드로 그린 SVG → 128px, 칸을 꽉 채움 `.tile-shape .tile-img` 100%, 어두운 레일(`#rail`) 위에서는 `drop-shadow` 1px `--on-dark` 테두리) · 128px PNG · 출처 `NOTICE.txt`), `server.rs` `TILE_ICON_FILES` → `/tile-icons/` 토큰 없이 1년 캐시. 시험 `web_assets` 가 128×128 RGBA PNG · 고지 · 옛 세트 파일 없음을 단정.
+- **흰색 아이콘 색** — `AGENT_COLORS` 끝 `white`: `.tile-shape.tinted.white` · `.agent-pa.white` · `.avatar.agent-av.white` = 투명 바탕 · 선 본문 색(`--text`), `.swatch.white` = 흰 면 + 선, `.msg.own-white` = `--subtle`. 흰색 얼굴을 감싸는 칸(레일 단추 · 편집 미리보기 · 말풍선 · 프로필 · 줄 타일 `.pa`)도 `:has()` 로 투명, 레일 위 흰색 얼굴 선은 `--rail-active`(#1z-28). 타일 편집의 그림 올리기는 `iconTurn` 차례가 최신일 때만 반영(늦게 끝난 올리기가 나중에 고른 내장 그림 · 지우기를 덮지 않음 — 변환 중 저장은 그 변환을 기다려 결과로 저장, 못 만들면 저장하지 않음).
+- **타일 내장 그림 파일** — `crates/app/web/tile-icons/`(사람 캐릭터 `user_01` ~ `user_16` — 얼굴 클로즈업(Antigravity 가 코드로 그린 SVG → 128px, 칸을 꽉 채움 `.tile-shape .tile-img` 100%, 레일(`#rail`) 위에서는 `drop-shadow` 1px `--rail-outline` 테두리 — #1z-28) · 128px PNG · 출처 `NOTICE.txt`), `server.rs` `TILE_ICON_FILES` → `/tile-icons/` 토큰 없이 1년 캐시. 시험 `web_assets` 가 128×128 RGBA PNG · 고지 · 옛 세트 파일 없음을 단정.
 - **에이전트 아이콘 파일** — `crates/app/web/agent-icons/`(AI 캐릭터 `ai_01` ~ `ai_16` — AI 생성 128px PNG · 출처 `NOTICE.txt`), `server.rs` `AGENT_ICONS` 가 `include_bytes` 로 넣고 `/agent-icons/` 로
   토큰 없이 1년 캐시. 열쇠 목록은 `an_core::agents::ICONS` = `js/logic/agent.js` `AGENT_ICONS`(시험 `web_assets` · `view.test.mjs` `agent_icon` 이 대조).
 - **에이전트 얼굴** — `js/core/widgets.js` `agentTile(color, cls, icon)` = 고른 색 바탕 + `agentFace(icon)`(세트 안 열쇠만 `<img class="agent-img">`, 밖 · 빈 값 = 로봇). 내 에이전트(설정 목록 · 상세 머리 ·

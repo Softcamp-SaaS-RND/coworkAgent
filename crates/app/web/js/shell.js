@@ -6,7 +6,7 @@ import { railFace } from "./core/widgets.js";
 import { keepsConversation } from "./logic/conv.js";
 import { presenceOf } from "./logic/peer.js";
 import { groupLeaves, inGroup, peerLeaves, railWidthFor } from "./logic/rail.js";
-import { portText } from "./logic/settings.js";
+import { portText, resolveTheme } from "./logic/settings.js";
 import { newMenu, profileMenu, route } from "./logic/shell.js";
 import { loadActivity, loadSaved } from "./activity.js";
 import { loadAgentsView } from "./agents.js";
@@ -52,7 +52,7 @@ export async function showMe() {
 }
 
 export function applyTheme(theme) {
-  document.documentElement.dataset.theme = theme === "dark" ? "dark" : "light";
+  document.documentElement.dataset.theme = resolveTheme(theme);
 }
 
 /// 레일 타일 크기 — 작게 = 작은 아이콘 + 오른쪽 이름 한 줄(레일이 넓어진다, `app.css` `#app.tile-small`).

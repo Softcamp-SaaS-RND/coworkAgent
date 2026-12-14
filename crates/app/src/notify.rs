@@ -287,7 +287,10 @@ impl Notifier {
             .as_deref()
             .is_some_and(|t| !run_opts::THEMES.contains(&t))
         {
-            return Err(invalid("ui_theme 은 light · dark"));
+            return Err(invalid(&format!(
+                "ui_theme 은 {}",
+                run_opts::THEMES.join(" · ")
+            )));
         }
         if patch
             .ui_rail_order

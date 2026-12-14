@@ -1,6 +1,6 @@
 :root {
   /* 디자인 토큰 — 색 · 글꼴 · 크기 · 굵기 · 줄높이 · 간격 · 둥글기의 유일한 정본. 이 블록 밖에서는
-     리터럴을 쓰지 않는다(tests/css_tokens.rs). 이름 그대로가 라이트, 다크는 --dark-* 를 아래 블록이 대입한다. */
+     리터럴을 쓰지 않는다(tests/css_tokens.rs). 이름 그대로가 라이트, 나머지 테마는 --{테마}-* 를 아래 블록이 대입한다. */
   --bg: #F6F6F7;
   --topbar: #FFFFFF;
   --sidebar: #F6F6F7;
@@ -33,9 +33,13 @@
   --recv-bg: #F4F4F5;
   --recv: #3F3F46;
   --danger-soft: #F6E9E7; /* 내 활동 '실패' 칩 바탕(글자는 --danger) */
-  --rail: #18181B;
+  --rail: #EAEBEF;
+  --rail-surface: #DFDFE5;
   --rail-2: #27272A;
-  --rail-text: #A1A1AA;
+  --rail-text: #52525B;
+  --rail-active: #18181B;
+  --rail-border: #E4E4E7;
+  --rail-outline: #D4D4D8;
   --avatar-bg: #E4E4E7; /* 무채 얼굴 네모 */
   --avatar-text: #3F3F46;
   /* 에이전트 아이콘 색 — 사용자가 고른다(이름이 저장된다), 두 테마 같음(흰 아이콘) */
@@ -60,7 +64,7 @@
   --own-peer-3: #EFEBF1;
   --own-peer-4: #F2EBE7;
   --own-peer-5: #E6EDEF;
-  --on-dark: #FFFFFF; /* 레일 '나' 타일 · 에이전트 아이콘 글자 — 두 테마 모두 어두운 바탕 위 */
+  --on-dark: #FFFFFF; /* '나' 타일 · 에이전트 · 타일 색 아이콘 글자 — 어두운 바탕 위 */
   --on-danger: #FFFFFF;
   --backdrop: rgb(0 0 0 / 0.35);
   --shadow: 0 4px 16px rgba(24,24,27,.10); /* 팝오버 · 메뉴만 */
@@ -94,8 +98,12 @@
   --dark-recv: #D4D4D8;
   --dark-danger-soft: #3A1F1C;
   --dark-rail: #0C0C0E;
+  --dark-rail-surface: #26262A;
   --dark-rail-2: #26262A;
   --dark-rail-text: #A1A1AA;
+  --dark-rail-active: #FFFFFF;
+  --dark-rail-border: #0C0C0E;
+  --dark-rail-outline: #FFFFFF;
   --dark-avatar-bg: #2E2E33;
   --dark-avatar-text: #D4D4D8;
   --dark-card-mine: #8AA4C4;
@@ -115,6 +123,168 @@
   --dark-tc-peer-5: #7296A3;
   --dark-shadow: 0 4px 16px rgba(0,0,0,.45);
   --dark-shadow-sm: 0 1px 3px rgba(0,0,0,.35);
+
+  --paper-bg: #F5F1E8;
+  --paper-topbar: #FDFBF7;
+  --paper-sidebar: #F5F1E8;
+  --paper-surface: #FFFEFA;
+  --paper-surface-2: #EDE7DB;
+  --paper-subtle: #F1ECE1;
+  --paper-border: #DDD6C7;
+  --paper-border-strong: #C8BFAE;
+  --paper-text: #231F1A;
+  --paper-muted: #575046;
+  --paper-faint: #645C51;
+  --paper-primary: #332B23;
+  --paper-primary-hover: #473D32;
+  --paper-on-primary: #FDFBF7;
+  --paper-accent: #8F4428;
+  --paper-accent-hover: #75361E;
+  --paper-accent-soft: #F3E5DC;
+  --paper-on-accent: #FFFFFF;
+  --paper-run: #78531D;
+  --paper-ok: #366A47;
+  --paper-danger: #A33D33;
+  --paper-wait: #645C51;
+  --paper-sent-bg: #F1ECE1;
+  --paper-sent: #3E372F;
+  --paper-recv-bg: #F1ECE1;
+  --paper-recv: #3E372F;
+  --paper-danger-soft: #F6E4E1;
+  --paper-rail: #EAE3D5;
+  --paper-rail-surface: #DFD6C5;
+  --paper-rail-2: #27272A;
+  --paper-rail-text: #514A40;
+  --paper-rail-active: #231F1A;
+  --paper-rail-border: #DDD6C7;
+  --paper-rail-outline: #C8BFAE;
+  --paper-avatar-bg: #E3DCCE;
+  --paper-avatar-text: #3E372F;
+  --paper-card-mine: #455E7A;
+  --paper-own-rail-2: #E6DFD2;
+  --paper-own-agent-tile: #E3EAE6;
+  --paper-own-peer-1: #E5E8EC;
+  --paper-own-peer-2: #E3E9E5;
+  --paper-own-peer-3: #ECE6EA;
+  --paper-own-peer-4: #EFE5DC;
+  --paper-own-peer-5: #E3E8E8;
+  --paper-on-danger: #FFFFFF;
+  --paper-tc-agent-tile: #28635F;
+  --paper-tc-peer-1: #3E5D8A;
+  --paper-tc-peer-2: #286158;
+  --paper-tc-peer-3: #6E4E7E;
+  --paper-tc-peer-4: #845032;
+  --paper-tc-peer-5: #285B6C;
+  --paper-shadow: 0 4px 16px rgba(35,31,26,.10);
+  --paper-shadow-sm: 0 1px 2px rgba(35,31,26,.10);
+
+  --slate-bg: #0F172A;
+  --slate-topbar: #0B1120;
+  --slate-sidebar: #0F172A;
+  --slate-surface: #162033;
+  --slate-surface-2: #22304A;
+  --slate-subtle: #1B2840;
+  --slate-border: #2B3B56;
+  --slate-border-strong: #3E5273;
+  --slate-text: #E2E8F0;
+  --slate-muted: #9DB2CC;
+  --slate-faint: #93A8C3;
+  --slate-primary: #E2E8F0;
+  --slate-primary-hover: #CBD5E1;
+  --slate-on-primary: #0F172A;
+  --slate-accent: #7CC4FA;
+  --slate-accent-hover: #9AD3FC;
+  --slate-accent-soft: #1B3048;
+  --slate-on-accent: #091624;
+  --slate-run: #E5BC6E;
+  --slate-ok: #7FC89D;
+  --slate-danger: #F29A8F;
+  --slate-wait: #93A8C3;
+  --slate-sent-bg: #1B2840;
+  --slate-sent: #CBD5E1;
+  --slate-recv-bg: #1B2840;
+  --slate-recv: #CBD5E1;
+  --slate-danger-soft: #3B2027;
+  --slate-rail: #0B1120;
+  --slate-rail-surface: #1E2B42;
+  --slate-rail-2: #27272A;
+  --slate-rail-text: #9AB0CA;
+  --slate-rail-active: #F1F5F9;
+  --slate-rail-border: #2B3B56;
+  --slate-rail-outline: #E2E8F0;
+  --slate-avatar-bg: #273650;
+  --slate-avatar-text: #CBD5E1;
+  --slate-card-mine: #8CB0D8;
+  --slate-own-rail-2: #2A3954;
+  --slate-own-agent-tile: #1C3540;
+  --slate-own-peer-1: #223452;
+  --slate-own-peer-2: #1B343D;
+  --slate-own-peer-3: #312C4A;
+  --slate-own-peer-4: #3A2E35;
+  --slate-own-peer-5: #1B3347;
+  --slate-on-danger: #1B0A0A;
+  --slate-tc-agent-tile: #7AB8B4;
+  --slate-tc-peer-1: #8FB2DB;
+  --slate-tc-peer-2: #7BB8B0;
+  --slate-tc-peer-3: #B99EC7;
+  --slate-tc-peer-4: #CCA086;
+  --slate-tc-peer-5: #80B5C7;
+  --slate-shadow: 0 4px 16px rgba(0,0,0,.45);
+  --slate-shadow-sm: 0 1px 3px rgba(0,0,0,.35);
+
+  --sage-bg: #F1F5F3;
+  --sage-topbar: #FBFCFB;
+  --sage-sidebar: #F1F5F3;
+  --sage-surface: #FCFEFD;
+  --sage-surface-2: #E4ECE8;
+  --sage-subtle: #EAF0ED;
+  --sage-border: #D3DFD9;
+  --sage-border-strong: #B8C9C1;
+  --sage-text: #16241E;
+  --sage-muted: #455A51;
+  --sage-faint: #50665D;
+  --sage-primary: #1F352C;
+  --sage-primary-hover: #2E4B3F;
+  --sage-on-primary: #F8FBFA;
+  --sage-accent: #256347;
+  --sage-accent-hover: #1E523A;
+  --sage-accent-soft: #DCECE4;
+  --sage-on-accent: #FFFFFF;
+  --sage-run: #785A20;
+  --sage-ok: #296946;
+  --sage-danger: #A04037;
+  --sage-wait: #50665D;
+  --sage-sent-bg: #EAF0ED;
+  --sage-sent: #31453D;
+  --sage-recv-bg: #EAF0ED;
+  --sage-recv: #31453D;
+  --sage-danger-soft: #F5E6E4;
+  --sage-rail: #E2EBE7;
+  --sage-rail-surface: #D5E2DC;
+  --sage-rail-2: #27272A;
+  --sage-rail-text: #41554C;
+  --sage-rail-active: #16241E;
+  --sage-rail-border: #D3DFD9;
+  --sage-rail-outline: #B8C9C1;
+  --sage-avatar-bg: #D6E2DC;
+  --sage-avatar-text: #2D4038;
+  --sage-card-mine: #425D7A;
+  --sage-own-rail-2: #DCE5E0;
+  --sage-own-agent-tile: #DAE7E4;
+  --sage-own-peer-1: #DDE4EC;
+  --sage-own-peer-2: #DAE6E2;
+  --sage-own-peer-3: #E5E0E8;
+  --sage-own-peer-4: #EAE1DA;
+  --sage-own-peer-5: #DAE5E8;
+  --sage-on-danger: #FFFFFF;
+  --sage-tc-agent-tile: #26635F;
+  --sage-tc-peer-1: #3E5E8C;
+  --sage-tc-peer-2: #266158;
+  --sage-tc-peer-3: #6D4E7E;
+  --sage-tc-peer-4: #845032;
+  --sage-tc-peer-5: #265B6C;
+  --sage-shadow: 0 4px 16px rgba(22,36,30,.10);
+  --sage-shadow-sm: 0 1px 2px rgba(22,36,30,.10);
 
   --font: 'IBM Plex Sans KR', 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
   --mono: Consolas, 'SF Mono', Menlo, monospace;
@@ -194,8 +364,12 @@
   --recv: var(--dark-recv);
   --danger-soft: var(--dark-danger-soft);
   --rail: var(--dark-rail);
+  --rail-surface: var(--dark-rail-surface);
   --rail-2: var(--dark-rail-2);
   --rail-text: var(--dark-rail-text);
+  --rail-active: var(--dark-rail-active);
+  --rail-border: var(--dark-rail-border);
+  --rail-outline: var(--dark-rail-outline);
   --avatar-bg: var(--dark-avatar-bg);
   --avatar-text: var(--dark-avatar-text);
   --card-mine: var(--dark-card-mine);
@@ -216,6 +390,174 @@
   --shadow: var(--dark-shadow);
   --shadow-sm: var(--dark-shadow-sm);
   color-scheme: dark;
+}
+:root[data-theme="paper"] {
+  --bg: var(--paper-bg);
+  --topbar: var(--paper-topbar);
+  --sidebar: var(--paper-sidebar);
+  --surface: var(--paper-surface);
+  --surface-2: var(--paper-surface-2);
+  --subtle: var(--paper-subtle);
+  --border: var(--paper-border);
+  --border-strong: var(--paper-border-strong);
+  --text: var(--paper-text);
+  --muted: var(--paper-muted);
+  --faint: var(--paper-faint);
+  --primary: var(--paper-primary);
+  --primary-hover: var(--paper-primary-hover);
+  --on-primary: var(--paper-on-primary);
+  --accent: var(--paper-accent);
+  --accent-hover: var(--paper-accent-hover);
+  --accent-soft: var(--paper-accent-soft);
+  --on-accent: var(--paper-on-accent);
+  --run: var(--paper-run);
+  --ok: var(--paper-ok);
+  --danger: var(--paper-danger);
+  --wait: var(--paper-wait);
+  --sent-bg: var(--paper-sent-bg);
+  --sent: var(--paper-sent);
+  --recv-bg: var(--paper-recv-bg);
+  --recv: var(--paper-recv);
+  --danger-soft: var(--paper-danger-soft);
+  --rail: var(--paper-rail);
+  --rail-surface: var(--paper-rail-surface);
+  --rail-2: var(--paper-rail-2);
+  --rail-text: var(--paper-rail-text);
+  --rail-active: var(--paper-rail-active);
+  --rail-border: var(--paper-rail-border);
+  --rail-outline: var(--paper-rail-outline);
+  --avatar-bg: var(--paper-avatar-bg);
+  --avatar-text: var(--paper-avatar-text);
+  --card-mine: var(--paper-card-mine);
+  --own-rail-2: var(--paper-own-rail-2);
+  --own-agent-tile: var(--paper-own-agent-tile);
+  --own-peer-1: var(--paper-own-peer-1);
+  --own-peer-2: var(--paper-own-peer-2);
+  --own-peer-3: var(--paper-own-peer-3);
+  --own-peer-4: var(--paper-own-peer-4);
+  --own-peer-5: var(--paper-own-peer-5);
+  --on-danger: var(--paper-on-danger);
+  --tc-agent-tile: var(--paper-tc-agent-tile);
+  --tc-peer-1: var(--paper-tc-peer-1);
+  --tc-peer-2: var(--paper-tc-peer-2);
+  --tc-peer-3: var(--paper-tc-peer-3);
+  --tc-peer-4: var(--paper-tc-peer-4);
+  --tc-peer-5: var(--paper-tc-peer-5);
+  --shadow: var(--paper-shadow);
+  --shadow-sm: var(--paper-shadow-sm);
+  color-scheme: light;
+}
+:root[data-theme="slate"] {
+  --bg: var(--slate-bg);
+  --topbar: var(--slate-topbar);
+  --sidebar: var(--slate-sidebar);
+  --surface: var(--slate-surface);
+  --surface-2: var(--slate-surface-2);
+  --subtle: var(--slate-subtle);
+  --border: var(--slate-border);
+  --border-strong: var(--slate-border-strong);
+  --text: var(--slate-text);
+  --muted: var(--slate-muted);
+  --faint: var(--slate-faint);
+  --primary: var(--slate-primary);
+  --primary-hover: var(--slate-primary-hover);
+  --on-primary: var(--slate-on-primary);
+  --accent: var(--slate-accent);
+  --accent-hover: var(--slate-accent-hover);
+  --accent-soft: var(--slate-accent-soft);
+  --on-accent: var(--slate-on-accent);
+  --run: var(--slate-run);
+  --ok: var(--slate-ok);
+  --danger: var(--slate-danger);
+  --wait: var(--slate-wait);
+  --sent-bg: var(--slate-sent-bg);
+  --sent: var(--slate-sent);
+  --recv-bg: var(--slate-recv-bg);
+  --recv: var(--slate-recv);
+  --danger-soft: var(--slate-danger-soft);
+  --rail: var(--slate-rail);
+  --rail-surface: var(--slate-rail-surface);
+  --rail-2: var(--slate-rail-2);
+  --rail-text: var(--slate-rail-text);
+  --rail-active: var(--slate-rail-active);
+  --rail-border: var(--slate-rail-border);
+  --rail-outline: var(--slate-rail-outline);
+  --avatar-bg: var(--slate-avatar-bg);
+  --avatar-text: var(--slate-avatar-text);
+  --card-mine: var(--slate-card-mine);
+  --own-rail-2: var(--slate-own-rail-2);
+  --own-agent-tile: var(--slate-own-agent-tile);
+  --own-peer-1: var(--slate-own-peer-1);
+  --own-peer-2: var(--slate-own-peer-2);
+  --own-peer-3: var(--slate-own-peer-3);
+  --own-peer-4: var(--slate-own-peer-4);
+  --own-peer-5: var(--slate-own-peer-5);
+  --on-danger: var(--slate-on-danger);
+  --tc-agent-tile: var(--slate-tc-agent-tile);
+  --tc-peer-1: var(--slate-tc-peer-1);
+  --tc-peer-2: var(--slate-tc-peer-2);
+  --tc-peer-3: var(--slate-tc-peer-3);
+  --tc-peer-4: var(--slate-tc-peer-4);
+  --tc-peer-5: var(--slate-tc-peer-5);
+  --shadow: var(--slate-shadow);
+  --shadow-sm: var(--slate-shadow-sm);
+  color-scheme: dark;
+}
+:root[data-theme="sage"] {
+  --bg: var(--sage-bg);
+  --topbar: var(--sage-topbar);
+  --sidebar: var(--sage-sidebar);
+  --surface: var(--sage-surface);
+  --surface-2: var(--sage-surface-2);
+  --subtle: var(--sage-subtle);
+  --border: var(--sage-border);
+  --border-strong: var(--sage-border-strong);
+  --text: var(--sage-text);
+  --muted: var(--sage-muted);
+  --faint: var(--sage-faint);
+  --primary: var(--sage-primary);
+  --primary-hover: var(--sage-primary-hover);
+  --on-primary: var(--sage-on-primary);
+  --accent: var(--sage-accent);
+  --accent-hover: var(--sage-accent-hover);
+  --accent-soft: var(--sage-accent-soft);
+  --on-accent: var(--sage-on-accent);
+  --run: var(--sage-run);
+  --ok: var(--sage-ok);
+  --danger: var(--sage-danger);
+  --wait: var(--sage-wait);
+  --sent-bg: var(--sage-sent-bg);
+  --sent: var(--sage-sent);
+  --recv-bg: var(--sage-recv-bg);
+  --recv: var(--sage-recv);
+  --danger-soft: var(--sage-danger-soft);
+  --rail: var(--sage-rail);
+  --rail-surface: var(--sage-rail-surface);
+  --rail-2: var(--sage-rail-2);
+  --rail-text: var(--sage-rail-text);
+  --rail-active: var(--sage-rail-active);
+  --rail-border: var(--sage-rail-border);
+  --rail-outline: var(--sage-rail-outline);
+  --avatar-bg: var(--sage-avatar-bg);
+  --avatar-text: var(--sage-avatar-text);
+  --card-mine: var(--sage-card-mine);
+  --own-rail-2: var(--sage-own-rail-2);
+  --own-agent-tile: var(--sage-own-agent-tile);
+  --own-peer-1: var(--sage-own-peer-1);
+  --own-peer-2: var(--sage-own-peer-2);
+  --own-peer-3: var(--sage-own-peer-3);
+  --own-peer-4: var(--sage-own-peer-4);
+  --own-peer-5: var(--sage-own-peer-5);
+  --on-danger: var(--sage-on-danger);
+  --tc-agent-tile: var(--sage-tc-agent-tile);
+  --tc-peer-1: var(--sage-tc-peer-1);
+  --tc-peer-2: var(--sage-tc-peer-2);
+  --tc-peer-3: var(--sage-tc-peer-3);
+  --tc-peer-4: var(--sage-tc-peer-4);
+  --tc-peer-5: var(--sage-tc-peer-5);
+  --shadow: var(--sage-shadow);
+  --shadow-sm: var(--sage-shadow-sm);
+  color-scheme: light;
 }
 
 /* 글꼴 — IBM Plex Sans KR(SIL OFL 1.1 · IBM 배포 woff2 그대로 · 완성형 한글). 실행 파일에 들어 있고 /fonts/ 로 준다(라이선스 /fonts/LICENSE.txt). */
@@ -881,7 +1223,7 @@ details { margin: var(--sp-2) 0; }
 :is(.avatar, .pm-av) img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
 .rail-btn .tile-shape svg { width: 22px; height: 22px; }
 .rail-btn .tile-name { position: absolute; top: calc(100% + 4px); left: 50%; transform: translateX(-50%); width: 64px; font-size: var(--fs-xs); font-weight: var(--fw-medium); line-height: var(--lh-tight); color: var(--rail-text); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
-.rail-btn[aria-pressed="true"] .tile-name { color: var(--on-dark); font-weight: var(--fw-bold); }
+.rail-btn[aria-pressed="true"] .tile-name { color: var(--rail-active); font-weight: var(--fw-bold); }
 /* 작은 타일(설정 "타일 크기") — 아이콘 24px + 오른쪽 이름 한 줄, 레일이 넓어진다(넓은 화면만) */
 @media (min-width: 721px) {
   #app { --rail-w: var(--rail-w-user, var(--rail-w-normal)); } /* 놓은 폭(설정 "레일 폭") — 좁은 화면 가로 레일에는 쓰지 않는다 */
@@ -892,7 +1234,7 @@ details { margin: var(--sp-2) 0; }
   /* 레일 · 사이드바 · 본문 · 세부정보 = 가장자리에서 띄운 둥근 판(바탕 = --bg) */
   #sidebar, #main, #detail { margin: var(--sp-2) var(--sp-2) var(--sp-2) 0; border: 1px solid var(--border); border-radius: var(--radius-lg); }
   #sidebar { margin-left: var(--sp-2); }
-  #rail { margin: var(--sp-2) 0 var(--sp-2) var(--sp-2); border-right: 0; border-radius: var(--radius-lg); } /* 레일 칸 폭(--rail-w) 안에서 왼쪽만 띄움 — 폭 손잡이는 그대로 레일 오른쪽 끝 */
+  #rail { margin: var(--sp-2) 0 var(--sp-2) var(--sp-2); border: 1px solid var(--rail-border); border-radius: var(--radius-lg); } /* 레일 칸 폭(--rail-w) 안에서 왼쪽만 띄움 — 폭 손잡이는 그대로 레일 오른쪽 끝 */
   #app.tile-small .rail-btn .tile-shape svg { width: 16px; height: 16px; }
   #app.tile-small .rail-btn .tile-name { top: 50%; left: calc(100% + var(--sp-2)); transform: translateY(-50%); width: calc(var(--rail-w) - 64px); font-size: var(--fs-sm); text-align: left; pointer-events: auto; }
   #app.tile-small .rail-dot { width: 12px; height: 12px; }
@@ -1188,12 +1530,12 @@ details { margin: var(--sp-2) 0; }
 .swatch.white { background: var(--surface); box-shadow: 0 0 0 1px var(--border-strong); }
 .tile-shape.tinted.white, .agent-pa.white, .avatar.agent-av.white { background: transparent; color: var(--text); }
 .msg.own-white { --own-bg: var(--subtle); }
-/* 흰색 얼굴을 감싸는 칸(레일 단추 · 편집 미리보기 · 말풍선 · 프로필 · 줄 타일)도 색 면 없이, 어두운 레일 위 선은 레일 글자색 */
+/* 흰색 얼굴을 감싸는 칸(레일 단추 · 편집 미리보기 · 말풍선 · 프로필 · 줄 타일)도 색 면 없이, 레일 위 선은 레일 강조 글자색 */
 :is(.rail-btn, .tile-preview, .avatar, .avatar-face, .row-tile, .pm-av, .pa):has(> .tile-shape.tinted.white) { background: transparent; }
-#rail .tile-shape.tinted.white { color: var(--on-dark); }
+#rail .tile-shape.tinted.white { color: var(--rail-active); }
 /* 타일 내장 그림(장비 — SVG) — 고른 색 바탕 위 가운데, 고르기 격자 단추 안은 꽉 차게 */
 .tile-shape .tile-img { width: 100%; height: 100%; object-fit: contain; } /* 얼굴 클로즈업 그림 — 작은 레일에서 칸을 꽉 채워 식별 */
-#rail .tile-shape .tile-img { filter: drop-shadow(0 0 1px var(--on-dark)); } /* 어두운 레일 위 — 검은 머리 얼굴도 윤곽이 보이게 1px 밝은 테두리 */
+#rail .tile-shape .tile-img { filter: drop-shadow(0 0 1px var(--rail-outline)); } /* 레일 위 — 얼굴 윤곽이 보이게 1px 테두리 */
 .icon-opt img.tile-img { width: 100%; height: 100%; object-fit: contain; }
 /* 타일 색(나 · 상대 · 그룹이 고른 색 — 에이전트 아이콘 색과 같은 여섯, `tileTint`) — 레일 · 줄 타일 · 말풍선 · 주고받은 메시지 · 프로필 얼굴(`railFace`), 흰 글자 */
 .tile-shape.tinted { color: var(--on-dark); }
@@ -1231,7 +1573,7 @@ details { margin: var(--sp-2) 0; }
 .viewer-html { width: 100%; height: 100%; min-height: 320px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
 .viewer-body .md { max-width: none; }
 
-/* 문법 하이라이트(highlight.js 클래스) — 색은 토큰만(라이트 · 다크) */
+/* 문법 하이라이트(highlight.js 클래스) — 색은 토큰만 */
 .hljs-keyword, .hljs-selector-tag, .hljs-built_in, .hljs-type, .hljs-doctag { color: var(--accent); }
 .hljs-string, .hljs-regexp, .hljs-addition, .hljs-selector-attr, .hljs-template-tag { color: var(--ok); }
 .hljs-comment, .hljs-quote, .hljs-meta { color: var(--faint); font-style: italic; }
@@ -1250,15 +1592,15 @@ details { margin: var(--sp-2) 0; }
 .rail-btn.folder { background: transparent; }
 .rail-btn.folder .folder-shape { border: 1px solid var(--rail-text); }
 .rail-btn.folder .folder-shape:is(:not(.tinted), .white) { background: transparent; color: var(--rail-text); }
-.rail-btn.folder[aria-expanded="true"] .folder-shape { border-color: var(--on-dark); }
-.rail-btn.folder[aria-expanded="true"] .folder-shape:is(:not(.tinted), .white) { color: var(--on-dark); }
+.rail-btn.folder[aria-expanded="true"] .folder-shape { border-color: var(--rail-active); }
+.rail-btn.folder[aria-expanded="true"] .folder-shape:is(:not(.tinted), .white) { color: var(--rail-active); }
 .rail-folder-head { position: relative; }
 .folder-edit { position: absolute; top: -8px; left: -8px; width: 20px; height: 20px; padding: 0; border-radius: 50%; background: var(--rail-2); color: var(--on-dark); opacity: 0; pointer-events: none; }
 .folder-edit .ico { width: 12px; height: 12px; }
 .rail-folder-head:hover .folder-edit, .rail-folder-head:focus-within .folder-edit { opacity: 1; }
 .rail-folder-head:hover .folder-edit, .rail-folder-head:focus-within .folder-edit { pointer-events: auto; } /* 숨은 연필이 필터 누름 · 끌어 넣기를 가로채지 않게 */
 .rail-btn.folder.picked { outline: 2px solid var(--accent); outline-offset: 2px; }
-.rail-folder-body { display: flex; flex-direction: column; align-items: center; gap: var(--sp-6); padding: var(--sp-3) var(--sp-2) var(--sp-6); border-radius: var(--radius-lg); background: var(--rail-2); }
+.rail-folder-body { display: flex; flex-direction: column; align-items: center; gap: var(--sp-6); padding: var(--sp-3) var(--sp-2) var(--sp-6); border-radius: var(--radius-lg); background: var(--rail-surface); }
 .rail-folder-empty { color: var(--rail-text); font-size: var(--fs-xs); }
 @media (min-width: 721px) {
   #app.tile-small .rail-folders, #app.tile-small .rail-folder { align-items: flex-start; gap: var(--sp-4); }

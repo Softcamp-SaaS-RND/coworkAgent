@@ -69,3 +69,10 @@ export function diagText(info, me) {
 export const MODELS = ["opus", "sonnet", "haiku"];
 /// `claude --effort` 값(an_core `run_opts::EFFORTS` 와 같다).
 export const EFFORTS = ["low", "medium", "high", "xhigh", "max"];
+/// 화면 테마(an_core `run_opts::THEMES` 와 같다). 첫 값이 기본.
+export const THEMES = ["light", "dark", "paper", "slate", "sage"];
+
+/// 허용된 테마 이름이면 그대로, 아니면 기본값(`light`).
+export function resolveTheme(theme) {
+  return THEMES.includes(theme) ? theme : THEMES[0];
+}

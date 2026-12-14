@@ -11,9 +11,9 @@ pub const MODELS: [&str; 3] = ["opus", "sonnet", "haiku"];
 pub const EFFORTS: [&str; 5] = ["low", "medium", "high", "xhigh", "max"];
 pub const MODEL_KEY: &str = "claude_model";
 pub const EFFORT_KEY: &str = "claude_effort";
-/// 화면 테마 — `light`(기본) · `dark`.
+/// 화면 테마 — `light`(기본) · `dark` · `paper` · `slate` · `sage`.
 pub const THEME_KEY: &str = "ui_theme";
-pub const THEMES: [&str; 2] = ["light", "dark"];
+pub const THEMES: [&str; 5] = ["light", "dark", "paper", "slate", "sage"];
 /// 레일 타일 순서 — `peers_first`(기본, 상대 → 그룹) · `groups_first`.
 pub const RAIL_ORDER_KEY: &str = "ui_rail_order";
 pub const RAIL_ORDERS: [&str; 2] = ["peers_first", "groups_first"];
@@ -369,6 +369,20 @@ mod tests {
             format!("{ICON_PREFIX}{}", "A".repeat(MAX_ICON_CHARS)),
         ] {
             assert!(clean_icon(&bad).is_err(), "{bad:.60}");
+        }
+    }
+
+    #[test]
+    fn theme_rules() {
+        let conn = crate::db::open(std::path::Path::new(":memory:")).unwrap();
+        assert_eq!(theme(&conn).unwrap(), "light", "미저장 기본값");
+        for t in THEMES {
+            settings::set(&conn, THEME_KEY, t).unwrap();
+            assert_eq!(theme(&conn).unwrap(), t, "{t}");
+        }
+        for bad in ["", "blue", "LIGHT", "Dark", "paper "] {
+            settings::set(&conn, THEME_KEY, bad).unwrap();
+            assert_eq!(theme(&conn).unwrap(), "light", "목록 밖은 기본값: {bad}");
         }
     }
 }

@@ -528,7 +528,7 @@ const PRESENT: &[(&str, &str, &str)] = &[
     ("index.html", r#"<span id="tile_icon_set" class="icon-pick" role="group" aria-label="내장 아이콘"></span>"#, "타일 편집 내장 그림 고르기"),
     ("app", r#"if (set) s.append(el("img", { class: "tile-img", src: set, alt: "", draggable: "false" }));"#, "타일 얼굴 — 내장 그림은 고른 색 바탕 위"),
     ("app.css", ".tile-shape .tile-img { width: 100%; height: 100%; object-fit: contain; }", "타일 내장 그림 — 칸을 꽉 채움(작은 레일 식별)"),
-    ("app.css", "#rail .tile-shape .tile-img { filter: drop-shadow(0 0 1px var(--on-dark)); }", "레일 위 내장 그림 — 1px 밝은 테두리"),
+    ("app.css", "#rail .tile-shape .tile-img { filter: drop-shadow(0 0 1px var(--rail-outline)); }", "레일 위 내장 그림 — 1px 윤곽 테두리"),
     ("app.css", ":is(.rail-btn, .tile-preview, .avatar, .avatar-face, .row-tile, .pm-av, .pa):has(> .tile-shape.tinted.white) { background: transparent; }", "흰색 얼굴 — 감싸는 칸도 색 면 없음"),
     ("app", "if (tileEdit !== edit || turn !== iconTurn) return finish(false); // 그 사이 닫았거나 다른 타일로 옮겼거나 다른 아이콘을 골랐다", "늦게 끝난 그림 올리기가 나중에 고른 아이콘을 덮지 않음"),
     ("app", "if (!(await p.done) || tileEdit !== edit || p.turn !== iconTurn) return;", "만드는 중 저장 — 변환이 끝난 뒤 그 값으로, 못 만들면 저장 안 함"),
@@ -683,6 +683,14 @@ const PRESENT: &[(&str, &str, &str)] = &[
     ("app", "if (!menuOpen && closeTopViewer()) return;", "#1z-24 A6 ESC 맨 위 팝업(메뉴 · 검색 · 대화상자가 먼저)"),
     ("app", "ev.stopPropagation(); // 멘션 후보만 닫는다(파일 보기 팝업은 그대로)", "#1z-24 R1 입력 칸 Esc 가 팝업을 닫지 않음"),
     ("app", r#""폴더 보기 허용", BROWSE_HINT"#, "#1z-24 결정 3 설정 상세 옵션"),
+    // 1z-28 — 라이트 레일 개선 · 5종 화면 테마
+    ("app.css", "--rail: #EAEBEF;", "#1z-28 라이트 레일 밝은 톤"),
+    ("app.css", ".rail-btn[aria-pressed=\"true\"] .tile-name { color: var(--rail-active); font-weight: var(--fw-bold); }", "#1z-28 레일 선택 타일 이름"),
+    ("app.css", "#rail .tile-shape.tinted.white { color: var(--rail-active); }", "#1z-28 레일 흰 타일 아이콘"),
+    ("app.css", ".rail-folder-body { display: flex; flex-direction: column; align-items: center; gap: var(--sp-6); padding: var(--sp-3) var(--sp-2) var(--sp-6); border-radius: var(--radius-lg); background: var(--rail-surface); }", "#1z-28 펼친 필터 상자 배경"),
+    ("app.css", ":root[data-theme=\"paper\"] {", "#1z-28 페이퍼 테마"),
+    ("app.css", ":root[data-theme=\"slate\"] {", "#1z-28 슬레이트 테마"),
+    ("app.css", ":root[data-theme=\"sage\"] {", "#1z-28 세이지 테마"),
 ];
 
 /// 없어야 하는 문구 — (파일 키, 문구, 출처). `a+b` 는 두 파일 모두에 없어야 한다.
@@ -1035,38 +1043,42 @@ fn contrast(a: [f64; 3], b: [f64; 3]) -> f64 {
     (x.max(y) + 0.05) / (x.min(y) + 0.05)
 }
 
-/// 토큰 대비 — 두 테마 × 36 짝(글자 · 강조 글자 · 주 단추 · 배지 · 레일 · 머리글자 · 상태(올림 바탕 · 칩 바탕 포함) · 위험 · 범주 칩) + 에이전트 아이콘 6색 흰 아이콘 = 78 경우 모두 4.5:1 이상.
+/// 토큰 대비 — 5종 테마 × 39 짝(글자 · 강조 글자 · 주 단추 · 배지 · 레일 · 머리글자 · 상태 · 위험 · 범주 칩) + 카드 테두리 + 에이전트/타일 6색 흰 아이콘 + 내 말풍선 + 대화 이름 글자색 = 432 경우 모두 기준 이상.
 #[test]
 fn token_contrast() {
-    const PAIRS: [(&str, &str); 36] = [
+    const THEMES: [(&str, &str); 5] = [
+        ("", "라이트"),
+        ("dark-", "다크"),
+        ("paper-", "페이퍼"),
+        ("slate-", "슬레이트"),
+        ("sage-", "세이지"),
+    ];
+    const PAIRS: [(&str, &str); 39] = [
         ("text", "bg"), ("text", "surface"), ("text", "surface-2"), ("text", "subtle"), ("text", "accent-soft"),
         ("muted", "bg"), ("muted", "surface"), ("muted", "surface-2"), ("muted", "subtle"), ("muted", "accent-soft"),
         ("faint", "bg"), ("faint", "surface"), ("faint", "surface-2"), ("faint", "subtle"),
         ("accent", "bg"), ("accent", "surface"), ("accent", "surface-2"), ("accent", "subtle"), ("accent", "accent-soft"),
         ("on-primary", "primary"), ("on-primary", "primary-hover"), ("on-accent", "accent"),
-        ("rail-text", "rail"), ("on-dark", "rail-2"), ("avatar-text", "avatar-bg"),
+        ("rail-text", "rail"), ("rail-text", "rail-surface"), ("rail-active", "rail"), ("rail-active", "rail-surface"),
+        ("on-dark", "rail-2"), ("avatar-text", "avatar-bg"),
         ("run", "surface"), ("ok", "surface"), ("danger", "surface"), ("danger", "danger-soft"), ("on-danger", "danger"),
         // 컨텍스트 단추 경고 · 위험 글자 + 도구 단추 올림 바탕, 요청 태그(`.tag.ask`) 대기 · 완료 글자 + 칩 바탕
         ("run", "surface-2"), ("danger", "surface-2"), ("run", "subtle"), ("ok", "subtle"),
         ("sent", "sent-bg"), ("recv", "recv-bg"),
     ];
     let mut cases = 0;
-    for dark in [false, true] {
-        // `--on-dark` 는 두 테마가 같다(다크 짝 없음).
+    for (p, label) in THEMES {
+        // `--on-dark` 는 모든 테마가 같다.
         let t = |name: &str| {
-            token(&if dark && name != "on-dark" {
-                format!("dark-{name}")
+            token(&if !p.is_empty() && name != "on-dark" {
+                format!("{p}{name}")
             } else {
                 name.to_string()
             })
         };
         for (fg, bg) in PAIRS {
             let r = contrast(t(fg), t(bg));
-            assert!(
-                r >= 4.5,
-                "{} {fg} / {bg} {r:.2}",
-                if dark { "다크" } else { "라이트" }
-            );
+            assert!(r >= 4.5, "{label} {fg} / {bg} {r:.2}");
             cases += 1;
         }
     }
@@ -1076,39 +1088,36 @@ fn token_contrast() {
         cases += 1;
     }
     // 미리보기 카드 테두리(글자가 아닌 선 — 3:1): 내 대화 남색(청록 = --accent · 호박 = --run 은 위 4.5:1 짝)
-    for dark in [false, true] {
-        let p = if dark { "dark-" } else { "" };
+    for (p, label) in THEMES {
         for bg in ["bg", "surface"] {
             let r = contrast(token(&format!("{p}card-mine")), token(&format!("{p}{bg}")));
-            assert!(r >= 3.0, "카드 테두리 card-mine / {bg} {r:.2}");
+            assert!(r >= 3.0, "{label} 카드 테두리 card-mine / {bg} {r:.2}");
             cases += 1;
         }
     }
-    // 타일 색(나 · 상대 · 그룹 — 에이전트 여섯 색, 두 테마 같은 값) 위 흰 머리글자(4.5:1)
+    // 타일 색(나 · 상대 · 그룹 — 에이전트 여섯 색, 전 테마 같은 값) 위 흰 머리글자(4.5:1)
     for c in ["agent-tile", "peer-1", "peer-2", "peer-3", "peer-4", "peer-5"] {
         let r = contrast(token("on-dark"), token(c));
         assert!(r >= 4.5, "머리글자 on-dark / {c} {r:.2}");
         cases += 1;
     }
-    // 내가 쓴 말풍선 면('나' 타일 색 옅은 면 — 흑연 · 여섯 색) 위 본문 글자(4.5:1, 두 테마)
-    for dark in [false, true] {
-        let p = if dark { "dark-" } else { "" };
+    // 내가 쓴 말풍선 면('나' 타일 색 옅은 면 — 흑연 · 여섯 색) 위 본문 글자(4.5:1, 5종 테마)
+    for (p, label) in THEMES {
         for c in ["rail-2", "agent-tile", "peer-1", "peer-2", "peer-3", "peer-4", "peer-5"] {
             let r = contrast(token(&format!("{p}text")), token(&format!("{p}own-{c}")));
-            assert!(r >= 4.5, "말풍선 {p}text / own-{c} {r:.2}");
+            assert!(r >= 4.5, "{label} 말풍선 text / own-{c} {r:.2}");
             cases += 1;
         }
     }
-    // 대화 이름 글자색(#1z-26 결정 8) — 글자용 여섯 색 × 바탕 여섯(목록 · 카드 · 올림 · 옅은 · 강조 옅은 · 사이드바) × 두 테마(4.5:1)
-    for dark in [false, true] {
-        let p = if dark { "dark-" } else { "" };
+    // 대화 이름 글자색(#1z-26 결정 8) — 글자용 여섯 색 × 바탕 여섯(목록 · 카드 · 올림 · 옅은 · 강조 옅은 · 사이드바) × 5종 테마(4.5:1)
+    for (p, label) in THEMES {
         for c in ["agent-tile", "peer-1", "peer-2", "peer-3", "peer-4", "peer-5"] {
             for bg in ["bg", "surface", "surface-2", "subtle", "accent-soft", "sidebar"] {
                 let r = contrast(token(&format!("{p}tc-{c}")), token(&format!("{p}{bg}")));
-                assert!(r >= 4.5, "글자색 {p}tc-{c} / {bg} {r:.2}");
+                assert!(r >= 4.5, "{label} 글자색 tc-{c} / {bg} {r:.2}");
                 cases += 1;
             }
         }
     }
-    assert_eq!(cases, 174);
+    assert_eq!(cases, 432);
 }
